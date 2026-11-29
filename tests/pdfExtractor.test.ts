@@ -1,8 +1,19 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { extractTextFromPdf } from '../src/lib/documents/pdfExtractor.ts';
 
 describe('PDF Extractor Unit Tests', () => {
+  test('extracts text from real demo PDF A (above threshold)', async () => {
+    if (fs.existsSync('public/demo_docs/airlock_demo_A_above_threshold.pdf')) {
+      const buffer = fs.readFileSync('public/demo_docs/airlock_demo_A_above_threshold.pdf');
+      const res = await extractTextFromPdf(buffer.buffer, 'airlock_demo_A_above_threshold.pdf');
+      assert.strictEqual(res.isScannedOnly, false);
+      assert.ok(res.fullText.includes('RIFT VALLEY LOGISTICS') || res.fullText.includes('MWANGI KAMAU'));
+      assert.ok(res.fullText.includes('96,915.65') || res.fullText.includes('96915'));
+    }
+  });
+
   test('extracts plain uncompressed text stream from PDF buffer', async () => {
     const rawPdf = `%PDF-1.4
 1 0 obj
