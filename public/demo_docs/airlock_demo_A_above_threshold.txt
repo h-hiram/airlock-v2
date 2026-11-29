@@ -1,0 +1,65 @@
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.
+
+RIFT VALLEY LOGISTICS LTD
+Kilimani Business Park, Nairobi
+PAYSLIP FOR THE MONTH OF OCTOBER 2026
+
+EMPLOYEE NAME:                          MWANGI KAMAU
+EMPLOYEE NUMBER:                        RVL-00417
+DESIGNATION:                            Systems Analyst
+DEPARTMENT:                             Information Technology
+EMPLOYER:                               Rift Valley Logistics Ltd
+DATE OF JOINING:                        14 February 2022
+KRA PIN:                                A004172935K
+NATIONAL ID NO:                         31877402
+NSSF NO:                                2195834071
+SHA NO:                                 SHA-7740291385
+RESIDENTIAL ADDRESS:                    Apt 4B, Kilimani Heights, Argwings Kodhek Road, Nairobi
+PHONE:                                  0700 000 482
+
+EARNINGS
+BASIC SALARY:                           KES 110,000.00
+HOUSING ALLOWANCE:                      KES 25,000.00
+TRANSPORT ALLOWANCE:                    KES 5,000.00
+GROSS PAY:                              KES 140,000.00
+
+DEDUCTIONS
+PAYE (after personal relief):           KES 30,654.35
+NSSF:                                   KES 6,480.00
+SHA CONTRIBUTION:                       KES 3,850.00
+AFFORDABLE HOUSING LEVY:                KES 2,100.00
+TOTAL DEDUCTIONS:                       KES 43,084.35
+
+NET MONTHLY TAKE-HOME DISBURSEMENT:     KES 96,915.65
+
+PAYMENT DETAILS
+BANK:                                   Demo Bank of Kenya PLC
+BRANCH:                                 Westlands Branch
+BANK ACCOUNT NUMBER:                    0112 4587 3390
+PAYMENT DATE:                           28 October 2026
+
+------------------------------------------------------------
+
+DEMO BANK OF KENYA PLC
+STATEMENT OF ACCOUNT
+ACCOUNT NAME:                           MWANGI KAMAU
+ACCOUNT NUMBER:                         0112 4587 3390
+BRANCH:                                 Westlands Branch
+STATEMENT PERIOD:                       01 Oct 2026 to 31 Oct 2026
+OPENING BALANCE:                        KES 71,240.55
+
+DATE          DESCRIPTION                                  DEBIT        CREDIT       BALANCE
+01 Oct 2026   RENT TRANSFER - KILIMANI HEIGHTS LANDLORD   35,000.00                   36,240.55
+03 Oct 2026   M-PESA WITHDRAWAL                         6,000.00                   30,240.55
+07 Oct 2026   NAIVAS SUPERMARKET WESTLANDS POS          4,825.40                   25,415.15
+11 Oct 2026   KPLC PREPAID TOKENS                       2,000.00                   23,415.15
+14 Oct 2026   SAFARICOM HOME FIBRE                      3,499.00                   19,916.15
+19 Oct 2026   M-PESA DEPOSIT                                          7,500.00     27,416.15
+22 Oct 2026   UBER KENYA                                1,350.00                   26,066.15
+28 Oct 2026   SALARY - RIFT VALLEY LOGISTICS LTD                     96,915.65    122,981.80
+29 Oct 2026   SACCO SAVINGS STANDING ORDER             10,000.00                  112,981.80
+30 Oct 2026   BANK CHARGES & EXCISE DUTY                  215.00                  112,766.80
+
+CLOSING BALANCE:                        KES 112,766.80
+
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.

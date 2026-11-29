@@ -1,0 +1,64 @@
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.
+
+TANA VALLEY RETAIL LTD
+Ngong Road Plaza, Nairobi
+PAYSLIP FOR THE MONTH OF OCTOBER 2026
+
+EMPLOYEE NAME:                          MWANGI KAMAU
+EMPLOYEE NUMBER:                        TVR-00233
+DESIGNATION:                            Sales Coordinator
+DEPARTMENT:                             Retail Operations
+EMPLOYER:                               Tana Valley Retail Ltd
+DATE OF JOINING:                        06 May 2024
+KRA PIN:                                A009381246R
+NATIONAL ID NO:                         29304158
+NSSF NO:                                1840927365
+SHA NO:                                 SHA-5518203947
+RESIDENTIAL ADDRESS:                    House 12, Greenfield Estate, Kileleshwa, Nairobi
+PHONE:                                  0700 000 913
+
+EARNINGS
+BASIC SALARY:                           KES 58,000.00
+HOUSING ALLOWANCE:                      KES 10,000.00
+TRANSPORT ALLOWANCE:                    KES 4,000.00
+GROSS PAY:                              KES 72,000.00
+
+DEDUCTIONS
+PAYE (after personal relief):           KES 11,769.35
+NSSF:                                   KES 4,320.00
+SHA CONTRIBUTION:                       KES 1,980.00
+AFFORDABLE HOUSING LEVY:                KES 1,080.00
+TOTAL DEDUCTIONS:                       KES 19,149.35
+
+NET MONTHLY TAKE-HOME DISBURSEMENT:     KES 52,850.65
+
+PAYMENT DETAILS
+BANK:                                   Sample Savings Bank Kenya
+BRANCH:                                 Kilimani Branch
+BANK ACCOUNT NUMBER:                    1307 9921 4408
+PAYMENT DATE:                           28 October 2026
+
+------------------------------------------------------------
+
+SAMPLE SAVINGS BANK KENYA
+STATEMENT OF ACCOUNT
+ACCOUNT NAME:                           MWANGI KAMAU
+ACCOUNT NUMBER:                         1307 9921 4408
+BRANCH:                                 Kilimani Branch
+STATEMENT PERIOD:                       01 Oct 2026 to 31 Oct 2026
+OPENING BALANCE:                        KES 34,415.20
+
+DATE          DESCRIPTION                                  DEBIT        CREDIT       BALANCE
+01 Oct 2026   RENT TRANSFER - GREENFIELD ESTATE        22,000.00                   12,415.20
+04 Oct 2026   M-PESA WITHDRAWAL                         3,000.00                    9,415.20
+09 Oct 2026   QUICKMART SUPERMARKET POS                 3,120.75                    6,294.45
+12 Oct 2026   KPLC PREPAID TOKENS                       1,500.00                    4,794.45
+17 Oct 2026   AIRTIME & DATA BUNDLES                    1,000.00                    3,794.45
+20 Oct 2026   M-PESA DEPOSIT                                          2,500.00      6,294.45
+28 Oct 2026   SALARY - TANA VALLEY RETAIL LTD                        52,850.65     59,145.10
+29 Oct 2026   SACCO SAVINGS STANDING ORDER              5,000.00                   54,145.10
+30 Oct 2026   BANK CHARGES & EXCISE DUTY                  185.00                   53,960.10
+
+CLOSING BALANCE:                        KES 53,960.10
+
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.
