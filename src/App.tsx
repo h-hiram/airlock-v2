@@ -56,9 +56,9 @@ export default function App() {
   // Theme state: Persisted in localStorage and applied to documentElement
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window !== 'undefined') {
-      return (localStorage.getItem('airlock_theme') as 'dark' | 'light') || 'dark';
+      return (localStorage.getItem('airlock_theme') as 'dark' | 'light') || 'light';
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function App() {
   const refreshStatus = () => {
     runDeviceCalibration().then(setDeviceCalib);
     setFirebaseStatus(getFirebaseStatus());
-    initRemoteConfig().catch(() => {});
+    initRemoteConfig().catch(() => { });
   };
 
   useEffect(() => {
@@ -324,14 +324,14 @@ export default function App() {
     selectedDoc.id === 'doc_demo_a' || selectedDoc.id.startsWith('doc_demo_a')
       ? 'demo_a'
       : selectedDoc.id === 'doc_demo_b' || selectedDoc.id.startsWith('doc_demo_b')
-      ? 'demo_b'
-      : selectedDoc.id === 'doc_payslip_hostile'
-      ? 'hostile_payslip'
-      : currentRequest.id === 'req_phishing_scam' || selectedDoc.id === 'doc_mpesa_statement'
-      ? 'scam_phishing'
-      : selectedDoc.id === 'doc_payslip_clean'
-      ? 'clean_payslip'
-      : 'demo_a';
+        ? 'demo_b'
+        : selectedDoc.id === 'doc_payslip_hostile'
+          ? 'hostile_payslip'
+          : currentRequest.id === 'req_phishing_scam' || selectedDoc.id === 'doc_mpesa_statement'
+            ? 'scam_phishing'
+            : selectedDoc.id === 'doc_payslip_clean'
+              ? 'clean_payslip'
+              : 'demo_a';
 
   return (
     <>
@@ -585,9 +585,8 @@ export default function App() {
                 <div
                   style={{
                     background: isContained ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
-                    border: `1px solid ${
-                      isContained ? 'var(--border-success)' : 'var(--border-danger)'
-                    }`,
+                    border: `1px solid ${isContained ? 'var(--border-success)' : 'var(--border-danger)'
+                      }`,
                     borderRadius: '12px',
                     padding: '16px 20px',
                     display: 'flex',
