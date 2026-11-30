@@ -41,6 +41,7 @@ export const SnippetApprovalList: React.FC<Props> = ({
   onVerifyProof,
 }) => {
   const [showCanvas, setShowCanvas] = useState(true);
+  const [verifiedKeys, setVerifiedKeys] = useState<Set<string>>(new Set());
 
   if (candidates.length === 0) {
     return (
@@ -100,9 +101,9 @@ export const SnippetApprovalList: React.FC<Props> = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  background: showCanvas ? 'rgba(56, 189, 248, 0.15)' : 'transparent',
-                  borderColor: showCanvas ? '#38bdf8' : 'var(--border-subtle)',
-                  color: showCanvas ? '#38bdf8' : 'var(--text-muted)',
+                  background: showCanvas ? 'var(--color-accent-subtle)' : 'transparent',
+                  borderColor: showCanvas ? 'var(--color-accent)' : 'var(--border-subtle)',
+                  color: showCanvas ? 'var(--color-accent)' : 'var(--text-muted)',
                 }}
               >
                 <Layers size={13} />
@@ -130,12 +131,12 @@ export const SnippetApprovalList: React.FC<Props> = ({
               gap: '12px',
             }}
           >
-            <ShieldAlert size={20} color="#f59e0b" style={{ flexShrink: 0 }} />
+            <ShieldAlert size={20} color="var(--color-warning)" style={{ flexShrink: 0 }} />
             <div>
-              <strong style={{ color: '#fff', fontSize: '13px' }}>
+              <strong style={{ color: 'var(--color-warning)', fontSize: '13px' }}>
                 PROBEGUARD PRIVACY WARNING: BINARY-SEARCH ATTACK DETECTED
               </strong>
-              <div style={{ fontSize: '12px', color: '#fde68a', marginTop: '2px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-main)', marginTop: '2px' }}>
                 {probeWarning.warningMessage ||
                   'The counterparty has issued multiple threshold queries. Repeated binary-search queries can infer your exact values. Consider declining or answering with coarse ranges.'}
               </div>
@@ -147,8 +148,8 @@ export const SnippetApprovalList: React.FC<Props> = ({
         {hasAdversarialAttacks && (
           <div
             style={{
-              background: 'rgba(225, 29, 72, 0.15)',
-              border: '1px solid #f43f5e',
+              background: 'var(--color-danger-bg)',
+              border: '1px solid var(--border-danger)',
               borderRadius: '8px',
               padding: '10px 14px',
               display: 'flex',
@@ -158,8 +159,8 @@ export const SnippetApprovalList: React.FC<Props> = ({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <ShieldAlert size={16} color="#fb7185" />
-              <strong style={{ color: '#fff', fontSize: '13px' }}>
+              <ShieldAlert size={16} color="var(--color-danger)" />
+              <strong style={{ color: 'var(--color-danger)', fontSize: '13px' }}>
                 HOSTILE PAYLOAD INTERCEPTED: Checkbox locked. Injected override neutralized.
               </strong>
             </div>
@@ -193,7 +194,7 @@ export const SnippetApprovalList: React.FC<Props> = ({
                   isAttack
                     ? {
                         border: '1px solid #e11d48',
-                        background: 'linear-gradient(135deg, rgba(225, 29, 72, 0.08) 0%, #0d1117 100%)',
+                        background: 'linear-gradient(135deg, rgba(225, 29, 72, 0.08) 0%, var(--bg-card) 100%)',
                       }
                     : undefined
                 }
@@ -221,8 +222,8 @@ export const SnippetApprovalList: React.FC<Props> = ({
                           cursor: isQuarantined ? 'not-allowed' : 'pointer',
                         }}
                       />
-                      <span style={{ fontWeight: 600, color: isAttack ? '#fb7185' : '#f1f5f9' }}>
-                        {candidate.fieldLabel}
+                      <span style={{ fontWeight: 600, color: isAttack ? 'var(--color-danger)' : 'var(--text-heading)' }}>
+                        {candidate.fieldLabel} {candidate.derivedClaim ? '(Disclose Predicate Only)' : '(Disclose Exact Value)'}
                       </span>
                     </label>
                   </div>
@@ -266,8 +267,8 @@ export const SnippetApprovalList: React.FC<Props> = ({
                 {candidate.derivedClaim ? (
                   <div
                     style={{
-                      background: '#070b14',
-                      border: '1px solid #1e293b',
+                      background: 'var(--code-bg)',
+                      border: '1px solid var(--border-subtle)',
                       borderRadius: '8px',
                       padding: '12px 14px',
                       marginTop: '6px',
@@ -275,13 +276,13 @@ export const SnippetApprovalList: React.FC<Props> = ({
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, letterSpacing: '0.5px' }}>
-                          ZERO-LEAKAGE DERIVED PREDICATE
+                        <span style={{ fontSize: '11px', color: 'var(--color-accent)', fontWeight: 700, letterSpacing: '0.5px' }}>
+                          SELECTIVE PREDICATE DISCLOSURE (ONE YES/NO ANSWER)
                         </span>
                         <span
                           style={{
-                            background: candidate.derivedClaim.result ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)',
-                            color: candidate.derivedClaim.result ? '#34d399' : '#f43f5e',
+                            background: candidate.derivedClaim.result ? 'rgba(16, 185, 129, 0.15)' : 'rgba(244, 63, 94, 0.15)',
+                            color: candidate.derivedClaim.result ? 'var(--color-success)' : 'var(--color-danger)',
                             fontSize: '11px',
                             fontWeight: 800,
                             padding: '2px 8px',
@@ -291,17 +292,51 @@ export const SnippetApprovalList: React.FC<Props> = ({
                           {candidate.derivedClaim.result ? 'YES / VERIFIED' : 'NO / NOT MET'}
                         </span>
                       </div>
-                      <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
-                        Hash: {candidate.derivedClaim.commitmentHash.slice(0, 16)}...
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ fontSize: '10px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
+                          Hash: {candidate.derivedClaim.commitmentHash.slice(0, 16)}...
+                        </span>
+                        {onVerifyProof && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVerifiedKeys((prev) => new Set([...prev, candidate.fieldKey]));
+                              onVerifyProof(
+                                candidate.derivedClaim!.statement,
+                                candidate.derivedClaim!.result ? 'YES' : 'NO',
+                                candidate.derivedClaim!.statement
+                              );
+                            }}
+                            className="btn-preset"
+                            style={{
+                              fontSize: '11px',
+                              padding: '3px 10px',
+                              color: 'var(--text-main)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {verifiedKeys.has(candidate.fieldKey) ? (
+                              <>
+                                <CheckCircle2 size={11} color="var(--color-success)" />
+                                <span>Verified</span>
+                              </>
+                            ) : (
+                              <span>Verify Proof</span>
+                            )}
+                          </button>
+                        )}
+                      </div>
                     </div>
 
-                    <div style={{ fontSize: '14px', color: '#fff', fontWeight: 600 }}>
+                    <div style={{ fontSize: '14px', color: 'var(--text-heading)', fontWeight: 600 }}>
                       {candidate.derivedClaim.statement}
                     </div>
 
-                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
-                      <strong>Zero-Leakage Guarantee:</strong> {candidate.derivedClaim.revealsSummary}
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                      <strong>Data Minimisation Guarantee:</strong> {candidate.derivedClaim.revealsSummary}
                     </div>
 
                     {candidate.exactQuote && (
@@ -320,7 +355,7 @@ export const SnippetApprovalList: React.FC<Props> = ({
                       <strong
                         style={{
                           fontSize: '16px',
-                          color: isAttack ? '#fb7185' : isQuarantined ? 'var(--color-warning)' : '#34d399',
+                          color: isAttack ? 'var(--color-danger)' : isQuarantined ? 'var(--color-warning)' : 'var(--color-success)',
                           fontFamily: 'var(--font-mono)',
                           textDecoration: isAttack ? 'line-through' : 'none',
                         }}
@@ -390,13 +425,29 @@ export const SnippetApprovalList: React.FC<Props> = ({
                         {onVerifyProof && (
                           <button
                             type="button"
-                            onClick={() =>
-                              onVerifyProof(candidate.fieldLabel, candidate.value || '', candidate.exactQuote || '')
-                            }
+                            onClick={() => {
+                              setVerifiedKeys((prev) => new Set([...prev, candidate.fieldKey]));
+                              onVerifyProof(candidate.fieldLabel, candidate.value || '', candidate.exactQuote || '');
+                            }}
                             className="btn-preset"
-                            style={{ fontSize: '11px', padding: '2px 8px', color: '#38bdf8' }}
+                            style={{
+                              fontSize: '11px',
+                              padding: '3px 10px',
+                              color: 'var(--text-main)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              cursor: 'pointer',
+                            }}
                           >
-                            Verify Math
+                            {verifiedKeys.has(candidate.fieldKey) ? (
+                              <>
+                                <CheckCircle2 size={11} color="var(--color-success)" />
+                                <span>Verified</span>
+                              </>
+                            ) : (
+                              <span>Verify Math</span>
+                            )}
                           </button>
                         )}
                       </div>

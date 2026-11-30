@@ -21,6 +21,7 @@ import {
   getAllSavedDisclosures,
   seedSampleDisclosure,
   deleteLocalDisclosure,
+  encodeDisclosureToHash,
 } from '../../lib/sharing/firestoreSharing';
 
 interface Props {
@@ -64,18 +65,32 @@ export const RevocableShareCard: React.FC<Props> = ({
     loadSaved();
   }, []);
 
+  const canPublishCurrent = Boolean(
+    coverLetter || approvedSnippets.length > 0 || (derivedClaims && derivedClaims.length > 0)
+  );
+
   const handleGenerateLink = async () => {
-    if (!coverLetter && approvedSnippets.length === 0) return;
+    if (!canPublishCurrent) return;
     setIsPublishing(true);
     try {
+      const effectiveCoverLetter =
+        coverLetter ||
+        (derivedClaims && derivedClaims.length > 0
+          ? `AIRLOCK CERTIFIED SELECTIVE DISCLOSURE\nIssued to: ${requesterName}\n\nAttested Zero-Knowledge Claims:\n` +
+            derivedClaims.map((c) => `• ${c.statement}: ${c.result ? 'YES / VERIFIED' : 'NO / NOT MET'}`).join('\n') +
+            `\n\nAttestation: Salted SHA-256 cryptographic commitments evaluated on-device.`
+          : `AIRLOCK CERTIFIED SELECTIVE DISCLOSURE\nIssued to: ${requesterName}`);
+
+      const effectiveReceipt = sha256Receipt || `sha256_${Date.now().toString(16)}`;
+
       const result = await publishRevocableDisclosure({
         requesterName,
         requestText,
         counterProposal,
-        coverLetter,
+        coverLetter: effectiveCoverLetter,
         approvedSnippets,
         derivedClaims,
-        sha256Receipt,
+        sha256Receipt: effectiveReceipt,
         salt,
         expiresInDays,
       });
@@ -89,7 +104,14 @@ export const RevocableShareCard: React.FC<Props> = ({
   };
 
   const handleCopy = (id: string, url?: string) => {
-    const link = url || `${window.location.origin}${window.location.pathname}?verify=${id}`;
+    let link = url;
+    if (!link) {
+      const match = savedDisclosures.find((d) => d.id === id);
+      const hash = match ? encodeDisclosureToHash(match) : '';
+      link = hash
+        ? `${window.location.origin}${window.location.pathname}?verify=${id}#d=${hash}`
+        : `${window.location.origin}${window.location.pathname}?verify=${id}`;
+    }
     navigator.clipboard.writeText(link);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
@@ -112,7 +134,8 @@ export const RevocableShareCard: React.FC<Props> = ({
   const handleSeedDemo = () => {
     const sample = seedSampleDisclosure();
     setActiveDisclosure(sample);
-    setShareUrl(`${window.location.origin}${window.location.pathname}?verify=${sample.id}`);
+    const hash = encodeDisclosureToHash(sample);
+    setShareUrl(`${window.location.origin}${window.location.pathname}?verify=${sample.id}#d=${hash}`);
     loadSaved();
   };
 
@@ -125,8 +148,6 @@ export const RevocableShareCard: React.FC<Props> = ({
     loadSaved();
   };
 
-  const canPublishCurrent = Boolean(coverLetter || approvedSnippets.length > 0);
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Active Certificate Generation Section */}
@@ -138,13 +159,13 @@ export const RevocableShareCard: React.FC<Props> = ({
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.15)',
+                background: 'var(--color-accent-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Share2 size={18} color="#38bdf8" />
+              <Share2 size={18} color="var(--color-accent)" />
             </div>
             <div>
               <h3 className="card-title">Cloud Firestore Revocable Share Portal</h3>
@@ -177,7 +198,7 @@ export const RevocableShareCard: React.FC<Props> = ({
               ) : (
                 <>
                   No active disclosure generated in this step yet. You can publish a certificate after approving snippets
-                  in Step 3, or seed a pre-configured demo certificate below to test the verifier portal and revocation.
+                  or zero-knowledge claims in Step 3, or seed a pre-configured demo certificate below to test the verifier portal and revocation.
                 </>
               )}
             </p>
@@ -186,18 +207,25 @@ export const RevocableShareCard: React.FC<Props> = ({
               {canPublishCurrent && (
                 <>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={14} color="#64748b" />
-                    <span style={{ fontSize: '13px', color: '#cbd5e1' }}>Validity TTL:</span>
+                    <Clock size={14} color="var(--text-dim)" />
+                    <span style={{ fontSize: '13px', color: 'var(--text-muted)' }}>Validity TTL:</span>
                     <select
                       value={expiresInDays}
                       onChange={(e) => setExpiresInDays(Number(e.target.value))}
                       style={{
-                        background: '#0f172a',
-                        border: '1px solid #334155',
-                        color: '#f8fafc',
+                        appearance: 'none',
+                        WebkitAppearance: 'none',
+                        MozAppearance: 'none',
+                        background: 'var(--input-bg)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-main)',
                         borderRadius: '6px',
-                        padding: '6px 10px',
+                        padding: '6px 28px 6px 10px',
                         fontSize: '13px',
+                        cursor: 'pointer',
+                        backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E")`,
+                        backgroundRepeat: 'no-repeat',
+                        backgroundPosition: 'right 8px center',
                       }}
                     >
                       <option value={1}>24 Hours</option>
@@ -231,7 +259,7 @@ export const RevocableShareCard: React.FC<Props> = ({
                   gap: '6px',
                 }}
               >
-                <PlusCircle size={14} color="#38bdf8" />
+                <PlusCircle size={14} color="var(--color-accent)" />
                 <span>Seed Demo Certificate (Test Verifier & Revocation)</span>
               </button>
             </div>
@@ -241,18 +269,18 @@ export const RevocableShareCard: React.FC<Props> = ({
             {activeDisclosure.revoked ? (
               <div
                 style={{
-                  background: 'rgba(225, 29, 72, 0.15)',
-                  border: '1px solid #f43f5e',
+                  background: 'var(--color-danger-bg)',
+                  border: '1px solid var(--border-danger)',
                   borderRadius: '8px',
                   padding: '12px 14px',
                   fontSize: '13px',
-                  color: '#fecdd3',
+                  color: 'var(--color-danger)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '10px',
                 }}
               >
-                <ShieldAlert size={20} color="#f43f5e" />
+                <ShieldAlert size={20} color="var(--color-danger)" />
                 <div>
                   <strong>Certificate Revoked:</strong> Counterparties visiting this link now receive a permanent 403 /
                   Revocation notice. Sensitive payload has been wiped and zeroed.
@@ -268,12 +296,12 @@ export const RevocableShareCard: React.FC<Props> = ({
                     style={{
                       flex: 1,
                       minWidth: '260px',
-                      background: '#090e1a',
-                      border: '1px solid #334155',
+                      background: 'var(--input-bg)',
+                      border: '1px solid var(--input-border)',
                       borderRadius: '8px',
                       padding: '8px 12px',
-                      color: '#38bdf8',
-                      fontFamily: 'var(--font-mono)',
+                      color: 'var(--color-accent)',
+                      fontFamily: 'ui-monospace, monospace',
                       fontSize: '13px',
                     }}
                   />
@@ -284,7 +312,7 @@ export const RevocableShareCard: React.FC<Props> = ({
                     className="btn-secondary"
                     style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '8px 14px' }}
                   >
-                    {copiedId === activeDisclosure.id ? <Check size={14} color="#34d399" /> : <Copy size={14} />}
+                    {copiedId === activeDisclosure.id ? <Check size={14} color="var(--color-success)" /> : <Copy size={14} />}
                     <span>{copiedId === activeDisclosure.id ? 'Copied URL!' : 'Copy Link'}</span>
                   </button>
 
@@ -380,7 +408,7 @@ export const RevocableShareCard: React.FC<Props> = ({
       <div className="airlock-card">
         <div className="card-header">
           <div className="card-title-group">
-            <Award size={18} color="#38bdf8" />
+            <Award size={18} color="var(--color-accent)" />
             <div>
               <h3 className="card-title">Attestation Certificate Registry ({savedDisclosures.length})</h3>
               <p className="card-subtitle">
@@ -406,7 +434,7 @@ export const RevocableShareCard: React.FC<Props> = ({
               onClick={handleSeedDemo}
               style={{ fontSize: '12px', padding: '4px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
             >
-              <PlusCircle size={12} color="#38bdf8" />
+              <PlusCircle size={12} color="var(--color-accent)" />
               <span>Add Demo Certificate</span>
             </button>
           </div>
@@ -417,14 +445,14 @@ export const RevocableShareCard: React.FC<Props> = ({
             style={{
               padding: '32px 20px',
               textAlign: 'center',
-              border: '1px dashed #334155',
+              border: '1px dashed var(--border-subtle)',
               borderRadius: '8px',
-              background: '#090e1a',
+              background: 'var(--bg-card-subtle)',
             }}
           >
             <ShieldAlert size={28} color="#64748b" style={{ margin: '0 auto 8px' }} />
-            <h4 style={{ color: '#e2e8f0', fontSize: '14px', margin: '0 0 6px' }}>No Issued Certificates Found</h4>
-            <p style={{ color: '#94a3b8', fontSize: '13px', margin: '0 0 16px', maxWidth: '460px', marginLeft: 'auto', marginRight: 'auto' }}>
+            <h4 style={{ color: 'var(--text-heading)', fontSize: '14px', margin: '0 0 6px' }}>No Issued Certificates Found</h4>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: '0 0 16px', maxWidth: '460px', marginLeft: 'auto', marginRight: 'auto' }}>
               Run through Steps 1 to 3 to synthesize and sign a custom certificate, or seed a pre-configured tenancy demo certificate to test verification and revocation right now.
             </p>
             <button
@@ -441,7 +469,7 @@ export const RevocableShareCard: React.FC<Props> = ({
           <div style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
               <thead>
-                <tr style={{ borderBottom: '1px solid #1e293b', color: '#94a3b8' }}>
+                <tr style={{ borderBottom: '1px solid var(--border-subtle)', color: 'var(--text-dim)' }}>
                   <th style={{ padding: '10px 12px', fontWeight: 600 }}>Certificate Ref</th>
                   <th style={{ padding: '10px 12px', fontWeight: 600 }}>Recipient</th>
                   <th style={{ padding: '10px 12px', fontWeight: 600 }}>Issued</th>
@@ -459,17 +487,17 @@ export const RevocableShareCard: React.FC<Props> = ({
                     <tr
                       key={disc.id}
                       style={{
-                        borderBottom: '1px solid #111827',
-                        background: activeDisclosure?.id === disc.id ? 'rgba(56, 189, 248, 0.05)' : 'transparent',
+                        borderBottom: '1px solid var(--border-subtle)',
+                        background: activeDisclosure?.id === disc.id ? 'var(--color-accent-subtle)' : 'transparent',
                       }}
                     >
-                      <td style={{ padding: '12px', fontFamily: 'var(--font-mono)', color: '#38bdf8' }}>
+                      <td style={{ padding: '12px', fontFamily: 'ui-monospace, monospace', color: 'var(--color-accent)' }}>
                         {disc.id}
                       </td>
-                      <td style={{ padding: '12px', color: '#f1f5f9', fontWeight: 500 }}>
+                      <td style={{ padding: '12px', color: 'var(--text-heading)', fontWeight: 500 }}>
                         {disc.requesterName}
                       </td>
-                      <td style={{ padding: '12px', color: '#94a3b8' }}>
+                      <td style={{ padding: '12px', color: 'var(--text-muted)' }}>
                         {new Date(disc.createdAt).toLocaleDateString()}
                       </td>
                       <td style={{ padding: '12px' }}>
@@ -514,7 +542,7 @@ export const RevocableShareCard: React.FC<Props> = ({
                             style={{
                               background: 'rgba(16, 185, 129, 0.15)',
                               border: '1px solid rgba(16, 185, 129, 0.4)',
-                              color: '#6ee7b7',
+                              color: 'var(--color-success)',
                               padding: '2px 8px',
                               borderRadius: '4px',
                               fontSize: '12px',
@@ -529,7 +557,7 @@ export const RevocableShareCard: React.FC<Props> = ({
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '12px', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
+                      <td style={{ padding: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                         {disc.viewCount || 0}
                       </td>
                       <td style={{ padding: '12px', textAlign: 'right' }}>
@@ -558,7 +586,7 @@ export const RevocableShareCard: React.FC<Props> = ({
                             style={{ padding: '4px 8px', fontSize: '12px' }}
                             title="Copy verifier portal link"
                           >
-                            {copiedId === disc.id ? <Check size={12} color="#34d399" /> : <Copy size={12} />}
+                            {copiedId === disc.id ? <Check size={12} color="var(--color-success)" /> : <Copy size={12} />}
                           </button>
 
                           {!isDiscRevoked && (

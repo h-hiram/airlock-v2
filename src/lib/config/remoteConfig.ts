@@ -16,7 +16,7 @@ export interface RemoteConfigValues {
 }
 
 const DEFAULTS = {
-  gemini_cloud_model: 'gemini-2.5-flash',
+  gemini_cloud_model: 'gemini-3.8-flash',
   canary_leak_protection_enabled: true,
   probe_threshold_limit: 3,
   strict_grounding_required: true,
@@ -52,10 +52,7 @@ export async function initRemoteConfig(): Promise<RemoteConfigValues> {
     cachedRc = rc;
 
     const activated = await fetchAndActivate(rc);
-    console.log(
-      `%c[AIRLOCK:REMOTE-CONFIG] Fetched and activated remote config (updated: ${activated})`,
-      'color: #38bdf8;'
-    );
+    console.log(`[AIRLOCK:REMOTE-CONFIG] Fetched and activated remote config (updated: ${activated})`);
 
     currentValues = {
       geminiCloudModel: getValue(rc, 'gemini_cloud_model').asString() || DEFAULTS.gemini_cloud_model,

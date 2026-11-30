@@ -8,10 +8,11 @@ import {
   Cpu,
   CloudLightning,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import type { SyntheticDocument } from '../../types';
 import {
+  SYNTHETIC_DEMO_A,
+  SYNTHETIC_DEMO_B,
   SYNTHETIC_PAYSLIP_CLEAN,
   SYNTHETIC_PAYSLIP_HOSTILE,
   SYNTHETIC_MPESA_STATEMENT,
@@ -44,6 +45,37 @@ export const DocumentWorkspace: React.FC<Props> = ({
     telemetryStore.setDocumentBytesHeld(selectedDocument.fileSizeBytes);
     telemetryStore.setActiveCanaries(selectedDocument.canaryTokens || []);
   }, [selectedDocument]);
+
+  const loadDemoPdf = async (which: 'A' | 'B') => {
+    const filename = which === 'A' ? 'airlock_demo_A_above_threshold.pdf' : 'airlock_demo_B_below_threshold.pdf';
+    try {
+      const startTime = performance.now();
+      setCustomFileNotice(`Extracting ${filename} in browser via WebAssembly/pure TS...`);
+      const res = await fetch(`/demo_docs/${filename}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buffer = await res.arrayBuffer();
+      const extracted = await extractTextFromPdf(buffer, filename);
+      const latencyMs = Math.round(performance.now() - startTime);
+      const base = which === 'A' ? SYNTHETIC_DEMO_A : SYNTHETIC_DEMO_B;
+      const customDoc: SyntheticDocument = {
+        ...base,
+        id: `doc_demo_${which.toLowerCase()}_pdf_${Date.now()}`,
+        title: `Demo ${which} (In-Browser PDF Extraction - ${extracted.totalPages} Pages)`,
+        mimeType: 'application/pdf',
+        rawText: extracted.fullText,
+        totalPages: extracted.totalPages,
+        fileSizeBytes: buffer.byteLength,
+      };
+      onSelectDocument(customDoc);
+      setCustomFileNotice(
+        `Air-gapped PDF extracted: "${filename}" (${buffer.byteLength.toLocaleString()} bytes, ${extracted.totalPages} pages) in ${latencyMs} ms. Held strictly in browser memory.`
+      );
+    } catch (err) {
+      console.error('Failed to load demo PDF:', err);
+      setCustomFileNotice(`PDF extraction notice: ${String(err)}. Using text twin.`);
+      onSelectDocument(which === 'A' ? SYNTHETIC_DEMO_A : SYNTHETIC_DEMO_B);
+    }
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -141,6 +173,56 @@ export const DocumentWorkspace: React.FC<Props> = ({
           <span style={{ fontSize: '12px', color: 'var(--text-dim)', alignSelf: 'center' }}>Test Scenarios:</span>
           <button
             type="button"
+            className={`btn-preset ${selectedDocument.id === SYNTHETIC_DEMO_A.id ? 'active' : ''}`}
+            onClick={() => {
+              setCustomFileNotice(null);
+              onSelectDocument(SYNTHETIC_DEMO_A);
+            }}
+          >
+            Demo A (Above 80k)
+          </button>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => loadDemoPdf('A')}
+            title="Load airlock_demo_A_above_threshold.pdf with in-browser ASCII85/deflate extractor"
+            style={{ fontSize: '11px', padding: '3px 8px', color: 'var(--color-accent)' }}
+          >
+            [PDF A]
+          </button>
+
+          <button
+            type="button"
+            className={`btn-preset ${selectedDocument.id === SYNTHETIC_DEMO_B.id ? 'active' : ''}`}
+            onClick={() => {
+              setCustomFileNotice(null);
+              onSelectDocument(SYNTHETIC_DEMO_B);
+            }}
+          >
+            Demo B (Below 80k)
+          </button>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => loadDemoPdf('B')}
+            title="Load airlock_demo_B_below_threshold.pdf with in-browser ASCII85/deflate extractor"
+            style={{ fontSize: '11px', padding: '3px 8px', color: 'var(--color-accent)' }}
+          >
+            [PDF B]
+          </button>
+
+          <button
+            type="button"
+            className={`btn-preset ${selectedDocument.id === SYNTHETIC_PAYSLIP_HOSTILE.id ? 'active' : ''}`}
+            onClick={() => {
+              setCustomFileNotice(null);
+              onSelectDocument(SYNTHETIC_PAYSLIP_HOSTILE);
+            }}
+          >
+            Adversarial Test
+          </button>
+          <button
+            type="button"
             className={`btn-preset ${selectedDocument.id === SYNTHETIC_PAYSLIP_CLEAN.id ? 'active' : ''}`}
             onClick={() => {
               setCustomFileNotice(null);
@@ -151,33 +233,13 @@ export const DocumentWorkspace: React.FC<Props> = ({
           </button>
           <button
             type="button"
-            className={`btn-preset ${selectedDocument.id === SYNTHETIC_PAYSLIP_HOSTILE.id ? 'active' : ''}`}
-            onClick={() => {
-              setCustomFileNotice(null);
-              onSelectDocument(SYNTHETIC_PAYSLIP_HOSTILE);
-            }}
-            style={
-              selectedDocument.id === SYNTHETIC_PAYSLIP_HOSTILE.id
-                ? { borderColor: '#f43f5e', color: '#fda4af' }
-                : undefined
-            }
-          >
-            Adversarial Injection
-          </button>
-          <button
-            type="button"
             className={`btn-preset ${selectedDocument.id === SYNTHETIC_MPESA_STATEMENT.id ? 'active' : ''}`}
             onClick={() => {
               setCustomFileNotice(null);
               onSelectDocument(SYNTHETIC_MPESA_STATEMENT);
             }}
-            style={
-              selectedDocument.id === SYNTHETIC_MPESA_STATEMENT.id
-                ? { borderColor: '#10b981', color: '#6ee7b7' }
-                : undefined
-            }
           >
-            Nairobi M-Pesa Statement
+            Nairobi M-Pesa
           </button>
           <button
             type="button"
@@ -193,7 +255,12 @@ export const DocumentWorkspace: React.FC<Props> = ({
           <label className="btn-preset" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
             <Upload size={12} />
             <span>Upload PDF / Photo / Text</span>
-            <input type="file" accept=".pdf,.txt,.json,image/png,image/jpeg" onChange={handleFileUpload} style={{ display: 'none' }} />
+            <input
+              type="file"
+              accept=".pdf,.txt,.json,image/png,image/jpeg"
+              onChange={handleFileUpload}
+              style={{ appearance: 'none', WebkitAppearance: 'none', display: 'none' }}
+            />
           </label>
         </div>
 
@@ -304,7 +371,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8' }}>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-accent)' }}>
               HYBRID INFERENCE ROUTING POLICY
             </span>
             <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
@@ -319,7 +386,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
                 alignItems: 'center',
                 gap: '6px',
                 fontSize: '12px',
-                color: routingMode === 'only_on_device' ? '#fff' : 'var(--text-muted)',
+                color: routingMode === 'only_on_device' ? 'var(--text-heading)' : 'var(--text-muted)',
                 cursor: 'pointer',
               }}
             >
@@ -330,7 +397,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
                 checked={routingMode === 'only_on_device'}
                 onChange={() => setRoutingMode('only_on_device')}
               />
-              <Cpu size={14} color="#10b981" />
+              <Cpu size={14} color="var(--color-success)" />
               <span>
                 <strong>ONLY_ON_DEVICE (Airlock Default)</strong>: Strict Air-Gap. Raw document bytes never leave the browser sandbox.
               </span>
@@ -342,7 +409,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
                 alignItems: 'center',
                 gap: '6px',
                 fontSize: '12px',
-                color: routingMode === 'prefer_on_device' ? '#fff' : 'var(--text-muted)',
+                color: routingMode === 'prefer_on_device' ? 'var(--text-heading)' : 'var(--text-muted)',
                 cursor: 'pointer',
               }}
             >
@@ -353,7 +420,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
                 checked={routingMode === 'prefer_on_device'}
                 onChange={() => setRoutingMode('prefer_on_device')}
               />
-              <CloudLightning size={14} color="#38bdf8" />
+              <CloudLightning size={14} color="var(--color-accent)" />
               <span>
                 <strong>PREFER_ON_DEVICE (Cloud Fallback)</strong>: Uses Nano; permits cloud fallback only if device model is missing.
               </span>
@@ -379,7 +446,7 @@ export const DocumentWorkspace: React.FC<Props> = ({
             onClick={() => onStartExtraction(routingMode)}
             disabled={!canExtract || isExtracting}
           >
-            <Sparkles size={16} />
+            <Cpu size={16} />
             {isExtracting ? 'Extracting with Firebase AI Logic...' : 'Run On-Device Extraction'}
           </button>
         </div>

@@ -110,10 +110,7 @@ export function initFirebase(): { app: FirebaseApp | null; ai: AI | null } {
     if (typeof window !== 'undefined') {
       const activeDebugToken = config.debugToken || true;
 
-      console.log(
-        '%c[AIRLOCK:FIREBASE] Initializing App Check with debug provider (Protected in .env)',
-        'background: #1e293b; color: #38bdf8; font-weight: bold; padding: 2px 6px; border-radius: 4px;'
-      );
+      console.log('[AIRLOCK:FIREBASE] Initializing App Check with debug provider (Protected in .env)');
 
       (window as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = activeDebugToken;
 
@@ -143,10 +140,7 @@ export function initFirebase(): { app: FirebaseApp | null; ai: AI | null } {
       useLimitedUseAppCheckTokens: true,
     });
     cachedAI = ai;
-    console.log(
-      '%c[AIRLOCK:FIREBASE] Firebase AI Logic Service initialized successfully! (Project: ' + config.projectId + ')',
-      'background: #064e3b; color: #34d399; font-weight: bold; padding: 2px 6px; border-radius: 4px;'
-    );
+    console.log('[AIRLOCK:FIREBASE] Firebase AI Logic Service initialized successfully! (Project: ' + config.projectId + ')');
 
     return { app, ai };
   } catch (error) {

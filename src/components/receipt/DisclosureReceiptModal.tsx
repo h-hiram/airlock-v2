@@ -37,13 +37,12 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0, 0, 0, 0.85)',
-        backdropFilter: 'blur(8px)',
+        background: 'rgba(3, 7, 18, 0.88)',
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '20px',
+        padding: '24px',
       }}
     >
       <div
@@ -61,8 +60,8 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
           onClick={onClose}
           style={{
             position: 'absolute',
-            top: '20px',
-            right: '20px',
+            top: '24px',
+            right: '24px',
             background: 'transparent',
             border: 'none',
             color: 'var(--text-dim)',
@@ -77,7 +76,7 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
             style={{
               width: '42px',
               height: '42px',
-              borderRadius: '10px',
+              borderRadius: '8px',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               display: 'flex',
               alignItems: 'center',
@@ -88,11 +87,11 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
           </div>
 
           <div>
-            <h3 style={{ fontSize: '20px', fontWeight: 700, color: '#fff' }}>
+            <h3 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-heading)' }}>
               Cryptographic Disclosure Receipt
             </h3>
-            <p style={{ fontSize: '13px', color: '#94a3b8' }}>
-              Receipt ID: <code style={{ color: '#38bdf8' }}>{receipt.receiptId}</code> • Attested at{' '}
+            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+              Receipt ID: <code style={{ color: 'var(--color-accent)' }}>{receipt.receiptId}</code> • Attested at{' '}
               {new Date(receipt.timestamp).toLocaleTimeString()}
             </p>
           </div>
@@ -110,7 +109,7 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
             <span
               className="metric-value"
               style={{
-                color: receipt.canaryAudit?.isFullyContained !== false ? '#34d399' : '#f43f5e',
+                color: receipt.canaryAudit?.isFullyContained !== false ? 'var(--color-success)' : 'var(--color-danger)',
               }}
             >
               {receipt.canaryAudit
@@ -131,9 +130,9 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
           </div>
         </div>
 
-        <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '10px', padding: '16px' }}>
+        <div style={{ background: 'var(--code-bg)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8' }}>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-accent)' }}>
               CERTIFIED DISCLOSURE SHEET (Synthesized by Cloud Gemini from Approved Snippets Only)
             </span>
 
@@ -164,7 +163,7 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
               fontFamily: 'var(--font-mono)',
               fontSize: '12px',
               whiteSpace: 'pre-wrap',
-              color: '#e2e8f0',
+              color: 'var(--text-main)',
               lineHeight: '1.6',
               maxHeight: '260px',
               overflowY: 'auto',
@@ -178,14 +177,14 @@ export const DisclosureReceiptModal: React.FC<Props> = ({ receipt, coverLetter, 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
             <span>
               Tamper-evident salted hash:{' '}
-              <code style={{ fontSize: '11px', color: '#38bdf8' }}>{receipt.sha256Attestation || 'sha256_e83b4290f1a...'}</code>
+              <code style={{ fontSize: '11px', color: 'var(--color-accent)' }}>{receipt.sha256Attestation || 'sha256_e83b4290f1a...'}</code>
               {receipt.salt && (
-                <span style={{ fontSize: '11px', color: '#94a3b8', marginLeft: '6px' }}>
-                  (Salt: <code style={{ color: '#a7f3d0' }}>{receipt.salt.slice(0, 12)}...</code>)
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                  (Salt: <code style={{ color: 'var(--color-success)' }}>{receipt.salt.slice(0, 12)}...</code>)
                 </span>
               )}
             </span>
-            <span style={{ fontSize: '10px', color: '#10b981' }}>
+            <span style={{ fontSize: '10px', color: 'var(--color-success)' }}>
               Cryptographically salted to guarantee zero dictionary or rainbow-table reversibility.
             </span>
           </div>

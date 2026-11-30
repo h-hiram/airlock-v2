@@ -96,11 +96,11 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
   return (
     <div
       style={{
-        background: '#070b14',
-        border: '1px solid #1e293b',
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '12px',
         overflow: 'hidden',
-        boxShadow: '0 8px 30px rgba(0, 0, 0, 0.4)',
+        boxShadow: 'var(--card-shadow)',
       }}
     >
       {/* Canvas Top Bar */}
@@ -109,34 +109,34 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          background: 'rgba(15, 23, 42, 0.9)',
+          background: 'var(--bg-card-subtle)',
           padding: '12px 18px',
-          borderBottom: '1px solid #1e293b',
+          borderBottom: '1px solid var(--border-subtle)',
           flexWrap: 'wrap',
-          gap: '10px',
+          gap: '12px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
               width: '10px',
               height: '10px',
               borderRadius: '50%',
-              background: '#10b981',
-              boxShadow: '0 0 10px #10b981',
+              background: 'var(--color-success)',
+              boxShadow: '0 0 8px var(--color-success)',
             }}
           />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc', letterSpacing: '0.5px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-heading)', letterSpacing: '0.5px' }}>
                 VISUAL REDACTION CANVAS
               </span>
               <span
                 style={{
                   fontSize: '11px',
-                  background: 'rgba(16, 185, 129, 0.15)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.3)',
+                  background: 'var(--color-success-bg)',
+                  color: 'var(--color-success)',
+                  border: '1px solid var(--border-success)',
                   padding: '2px 8px',
                   borderRadius: '12px',
                   fontFamily: 'var(--font-mono)',
@@ -146,7 +146,7 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                 {suppressionPercentage}% SEALED ON DEVICE
               </span>
             </div>
-            <span style={{ fontSize: '11px', color: '#64748b' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
               Source: {documentTitle} ({fileSizeBytes.toLocaleString()} bytes held locally)
             </span>
           </div>
@@ -157,8 +157,8 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
           <div
             style={{
               display: 'flex',
-              background: '#0f172a',
-              border: '1px solid #334155',
+              background: 'var(--input-bg)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '2px',
             }}
@@ -175,10 +175,10 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                 fontWeight: 600,
                 borderRadius: '6px',
                 border: 'none',
-                background: viewMode === 'redacted' ? '#1e293b' : 'transparent',
-                color: viewMode === 'redacted' ? '#38bdf8' : '#94a3b8',
+                background: viewMode === 'redacted' ? 'var(--bg-elevated)' : 'transparent',
+                color: viewMode === 'redacted' ? 'var(--color-accent)' : 'var(--text-muted)',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'color 0.15s ease, background 0.15s ease',
               }}
             >
               <EyeOff size={13} />
@@ -191,16 +191,16 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '8px',
                 padding: '6px 12px',
                 fontSize: '12px',
                 fontWeight: 600,
                 borderRadius: '6px',
                 border: 'none',
-                background: viewMode === 'xray' ? '#1e293b' : 'transparent',
-                color: viewMode === 'xray' ? '#fbbf24' : '#94a3b8',
+                background: viewMode === 'xray' ? 'var(--bg-elevated)' : 'transparent',
+                color: viewMode === 'xray' ? 'var(--color-warning)' : 'var(--text-muted)',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease',
+                transition: 'color 0.15s ease, background 0.15s ease',
               }}
             >
               <Eye size={13} />
@@ -219,9 +219,9 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
               fontSize: '12px',
               fontWeight: 600,
               borderRadius: '6px',
-              border: '1px solid #334155',
-              background: '#0f172a',
-              color: copied ? '#34d399' : '#cbd5e1',
+              border: '1px solid var(--border-subtle)',
+              background: 'var(--input-bg)',
+              color: copied ? 'var(--color-success)' : 'var(--text-main)',
               cursor: 'pointer',
             }}
             title="Copy Redacted Presentation"
@@ -238,48 +238,48 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: '#0a0f1d',
+          background: 'var(--bg-surface)',
           padding: '8px 18px',
-          borderBottom: '1px solid #1e293b',
+          borderBottom: '1px solid var(--border-subtle)',
           fontSize: '12px',
-          color: '#94a3b8',
+          color: 'var(--text-muted)',
           flexWrap: 'wrap',
           gap: '8px',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 width: '12px',
                 height: '12px',
-                background: '#10b981',
-                borderRadius: '3px',
+                background: 'var(--color-success)',
+                borderRadius: '4px',
                 display: 'inline-block',
               }}
             />
-            <span style={{ color: '#e2e8f0', fontWeight: 600 }}>Approved Disclosed Field</span>
-            <span style={{ color: '#64748b' }}>({approvedLineCount} lines)</span>
+            <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>Approved Disclosed Field</span>
+            <span style={{ color: 'var(--text-dim)' }}>({approvedLineCount} lines)</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
                 width: '24px',
                 height: '12px',
                 background: '#020617',
                 border: '1px solid #334155',
-                borderRadius: '2px',
+                borderRadius: '4px',
                 display: 'inline-block',
               }}
             />
-            <span style={{ color: '#e2e8f0', fontWeight: 600 }}>Locally Redacted Tape</span>
-            <span style={{ color: '#64748b' }}>({redactedLineCount} lines suppressed)</span>
+            <span style={{ color: 'var(--text-main)', fontWeight: 600 }}>Locally Redacted Tape</span>
+            <span style={{ color: 'var(--text-dim)' }}>({redactedLineCount} lines suppressed)</span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#64748b' }}>
-          <ShieldCheck size={14} color="#10b981" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-dim)' }}>
+          <ShieldCheck size={14} color="var(--color-success)" />
           <span>On-Device Security Gate Active</span>
         </div>
       </div>
@@ -293,7 +293,7 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
           padding: '16px 0',
           maxHeight: '440px',
           overflowY: 'auto',
-          background: '#050811',
+          background: 'var(--code-bg)',
           userSelect: viewMode === 'redacted' ? 'none' : 'text',
         }}
       >
@@ -305,28 +305,28 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  background: 'rgba(16, 185, 129, 0.12)',
-                  borderLeft: '4px solid #10b981',
+                  background: 'var(--color-success-bg)',
+                  borderLeft: '4px solid var(--color-success)',
                   padding: '2px 16px',
                 }}
               >
                 <span
                   style={{
                     width: '36px',
-                    color: '#059669',
+                    color: 'var(--color-success)',
                     userSelect: 'none',
                     fontSize: '11px',
                   }}
                 >
                   {String(line.lineIndex + 1).padStart(2, '0')}
                 </span>
-                <span style={{ color: '#34d399', fontWeight: 600, flex: 1 }}>{line.raw}</span>
+                <span style={{ color: 'var(--color-success)', fontWeight: 600, flex: 1 }}>{line.raw}</span>
                 {line.matchedLabel && (
                   <span
                     style={{
                       fontSize: '10px',
                       background: 'rgba(16, 185, 129, 0.25)',
-                      color: '#a7f3d0',
+                      color: 'var(--color-success)',
                       padding: '1px 6px',
                       borderRadius: '4px',
                       textTransform: 'uppercase',
@@ -352,21 +352,21 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                   display: 'flex',
                   alignItems: 'center',
                   padding: '2px 16px',
-                  color: '#334155',
-                  opacity: 0.6,
+                  color: 'var(--text-dim)',
+                  opacity: 0.7,
                 }}
               >
                 <span
                   style={{
                     width: '36px',
-                    color: '#1e293b',
+                    color: 'var(--text-dim)',
                     userSelect: 'none',
                     fontSize: '11px',
                   }}
                 >
                   {String(line.lineIndex + 1).padStart(2, '0')}
                 </span>
-                <span style={{ color: '#475569' }}>{line.raw || ' '}</span>
+                <span style={{ color: 'var(--text-muted)' }}>{line.raw || ' '}</span>
               </div>
             );
           }
@@ -418,7 +418,7 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                   >
                     <Lock size={10} color="#64748b" />
                     <span>██████████████████████████████</span>
-                    <span style={{ fontSize: '9px', color: '#64748b', letterSpacing: '0.5px' }}>
+                    <span style={{ fontSize: '10px', color: '#64748b', letterSpacing: '0.5px' }}>
                       [SEALED ON DEVICE]
                     </span>
                   </div>
@@ -437,12 +437,13 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
                   </span>
                   <span
                     style={{
-                      fontSize: '9px',
-                      background: 'rgba(244, 63, 94, 0.15)',
-                      color: '#fda4af',
-                      padding: '1px 6px',
+                      fontSize: '10px',
+                      background: 'var(--color-danger-bg)',
+                      color: 'var(--color-danger)',
+                      padding: '2px 6px',
                       borderRadius: '4px',
                       textTransform: 'uppercase',
+                      fontWeight: 600,
                     }}
                   >
                     PREVENTED FROM TRANSMISSION
@@ -460,17 +461,17 @@ export const VisualRedactionCanvas: React.FC<Props> = ({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          background: 'rgba(15, 23, 42, 0.8)',
+          background: 'var(--bg-surface)',
           padding: '10px 18px',
-          borderTop: '1px solid #1e293b',
+          borderTop: '1px solid var(--border-subtle)',
           fontSize: '11px',
-          color: '#64748b',
+          color: 'var(--text-dim)',
         }}
       >
         <span>
-          Airlock Zero-Knowledge Redaction Pipeline • SHA-256 chunk hashes verified
+          Airlock On-Device Redaction Pipeline • SHA-256 chunk hashes verified
         </span>
-        <span style={{ color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>
+        <span style={{ color: 'var(--color-accent)', fontFamily: 'var(--font-mono)' }}>
           {approvedSnippets.length} Approved Snippets • {redactedLineCount} Lines Sealed
         </span>
       </div>

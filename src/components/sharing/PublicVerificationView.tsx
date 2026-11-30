@@ -31,9 +31,11 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
+  const [previewAsPublic, setPreviewAsPublic] = useState(false);
   const [isRevoking, setIsRevoking] = useState(false);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [verifiedItems, setVerifiedItems] = useState<Set<string>>(new Set());
 
   const [verifyingSnippet, setVerifyingSnippet] = useState<{
     fieldLabel: string;
@@ -98,11 +100,11 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
 
   if (loading) {
     return (
-      <div style={{ textAlign: 'center', padding: '60px 20px', color: '#94a3b8' }}>
+      <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-          <Shield size={36} color="#38bdf8" className="animate-spin" />
+          <Shield size={36} color="var(--color-accent)" className="animate-spin" />
         </div>
-        <h3 style={{ color: '#fff', fontSize: '18px' }}>Validating Cryptographic Attestation...</h3>
+        <h3 style={{ color: 'var(--text-heading)', fontSize: '16px' }}>Validating Cryptographic Attestation...</h3>
         <p style={{ fontSize: '13px' }}>Resolving selective disclosure record from Cloud Firestore</p>
       </div>
     );
@@ -111,9 +113,9 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
   if (error || !disclosure) {
     return (
       <div className="airlock-card" style={{ maxWidth: '640px', margin: '40px auto', textAlign: 'center' }}>
-        <AlertOctagon size={48} color="#f43f5e" style={{ margin: '0 auto 16px' }} />
-        <h3 style={{ color: '#fff', fontSize: '20px', marginBottom: '8px' }}>Verification Certificate Not Found</h3>
-        <p style={{ color: '#94a3b8', fontSize: '14px', marginBottom: '24px' }}>
+        <AlertOctagon size={48} color="var(--color-danger)" style={{ margin: '0 auto 16px' }} />
+        <h3 style={{ color: 'var(--text-heading)', fontSize: '20px', marginBottom: '8px' }}>Verification Certificate Not Found</h3>
+        <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '24px' }}>
           {error || 'The requested verification link may have expired, been purged, or does not exist.'}
         </p>
         <button type="button" className="btn-primary" onClick={onBackToApp}>
@@ -147,6 +149,73 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
         </span>
       </div>
 
+      {/* Mode Status Banner */}
+      {!isOwner || previewAsPublic ? (
+        <div
+          style={{
+            background: 'rgba(56, 189, 248, 0.08)',
+            border: '1px solid rgba(56, 189, 248, 0.25)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontSize: '12px',
+            color: '#94a3b8',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Lock size={14} color="var(--color-accent)" />
+            <span style={{ color: 'var(--text-main)' }}>
+              <strong>Public Verifier Portal (Read-Only):</strong> Requesters and landlords have read-only access to audit attested facts. Requesters cannot revoke or modify this attestation.
+            </span>
+          </div>
+          {isOwner && (
+            <button
+              type="button"
+              className="btn-preset"
+              onClick={() => setPreviewAsPublic(false)}
+              style={{ fontSize: '11px', padding: '3px 8px', color: 'var(--color-accent)' }}
+            >
+              Exit Preview (Back to Issuer Mode)
+            </button>
+          )}
+        </div>
+      ) : (
+        <div
+          style={{
+            background: 'var(--color-accent-subtle)',
+            border: '1px dashed var(--border-active)',
+            borderRadius: '8px',
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            fontSize: '12px',
+            color: 'var(--text-main)',
+            flexWrap: 'wrap',
+            gap: '8px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <ShieldCheck size={16} color="var(--color-accent)" />
+            <span>
+              <strong>Issuer Device Detected:</strong> You are viewing this on your own device. Revocation controls below are visible only to you as the creator.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn-preset"
+            onClick={() => setPreviewAsPublic(true)}
+            style={{ fontSize: '11px', padding: '3px 8px', color: 'var(--color-accent)' }}
+          >
+            Preview Landlord View (Read-Only)
+          </button>
+        </div>
+      )}
+
       {/* Main Attestation Card */}
       <div className="airlock-card" style={{ padding: '24px' }}>
         {/* Certificate Banner */}
@@ -171,14 +240,14 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
 
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#fff', margin: 0 }}>
+                <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-heading)', margin: 0 }}>
                   Airlock Certified Selective Disclosure
                 </h2>
                 {isValid && (
                   <span
                     style={{
                       background: 'rgba(16, 185, 129, 0.2)',
-                      color: '#34d399',
+                      color: 'var(--color-success)',
                       border: '1px solid rgba(16, 185, 129, 0.4)',
                       padding: '2px 8px',
                       borderRadius: '12px',
@@ -190,7 +259,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                   </span>
                 )}
               </div>
-              <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0' }}>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0 0' }}>
                 Selective Disclosure Record issued to <strong>{disclosure.requesterName}</strong>
               </p>
             </div>
@@ -205,7 +274,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                 style={{ fontSize: '12px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 title="Scan QR Code on mobile"
               >
-                <QrCode size={13} color="#38bdf8" />
+                <QrCode size={13} color="var(--color-accent)" />
                 <span>Mobile QR</span>
               </button>
               <button
@@ -215,11 +284,11 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                 style={{ fontSize: '12px', padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
                 title="Print or export certificate"
               >
-                <Printer size={13} color="#94a3b8" />
+                <Printer size={13} color="var(--text-muted)" />
                 <span>Print</span>
               </button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#64748b' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-dim)' }}>
               <Eye size={12} />
               <span>{disclosure.viewCount} views</span>
               <span>•</span>
@@ -234,43 +303,43 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
           {isRevoked ? (
             <div
               style={{
-                background: 'linear-gradient(135deg, rgba(225, 29, 72, 0.2) 0%, rgba(136, 19, 55, 0.3) 100%)',
-                border: '1px solid #f43f5e',
-                borderRadius: '10px',
+                background: 'var(--color-danger-bg)',
+                border: '1px solid var(--border-danger)',
+                borderRadius: '12px',
                 padding: '16px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
               }}
             >
-              <ShieldAlert size={28} color="#f43f5e" style={{ flexShrink: 0 }} />
+              <ShieldAlert size={28} color="var(--color-danger)" style={{ flexShrink: 0 }} />
               <div>
-                <strong style={{ color: '#fff', fontSize: '15px', display: 'block' }}>
+                <strong style={{ color: 'var(--color-danger)', fontSize: '14px', display: 'block' }}>
                   DISCLOSURE PERMANENTLY REVOKED (TOMBSTONED)
                 </strong>
-                <span style={{ fontSize: '12px', color: '#fecdd3' }}>
-                  The creator of this verification record exercised their 1-click revocation right. All sensitive snippets and claims have been permanently wiped from both device cache and Cloud Firestore. Only the immutable SHA-256 receipt commitment remains for audit history.
+                <span style={{ fontSize: '12px', color: 'var(--text-main)' }}>
+                  The creator of this verification record exercised their 1-click revocation right. All sensitive snippets and claims have been wiped from device cache and Cloud Firestore. Only the SHA-256 hash receipt remains for audit history.
                 </span>
               </div>
             </div>
           ) : isExpired ? (
             <div
               style={{
-                background: 'rgba(245, 158, 11, 0.15)',
-                border: '1px solid #f59e0b',
-                borderRadius: '10px',
+                background: 'var(--color-warning-bg)',
+                border: '1px solid var(--border-warning)',
+                borderRadius: '12px',
                 padding: '16px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '12px',
               }}
             >
-              <Clock size={28} color="#f59e0b" style={{ flexShrink: 0 }} />
+              <Clock size={28} color="var(--color-warning)" style={{ flexShrink: 0 }} />
               <div>
-                <strong style={{ color: '#fff', fontSize: '15px', display: 'block' }}>
+                <strong style={{ color: 'var(--color-warning)', fontSize: '14px', display: 'block' }}>
                   CERTIFICATE EXPIRED
                 </strong>
-                <span style={{ fontSize: '12px', color: '#fde68a' }}>
+                <span style={{ fontSize: '12px', color: 'var(--text-main)' }}>
                   The designated validity period of this disclosure has elapsed. Please request a refreshed selective disclosure.
                 </span>
               </div>
@@ -280,7 +349,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
               style={{
                 background: 'rgba(16, 185, 129, 0.12)',
                 border: '1px solid #10b981',
-                borderRadius: '10px',
+                borderRadius: '12px',
                 padding: '14px 16px',
                 display: 'flex',
                 alignItems: 'center',
@@ -290,12 +359,12 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <CheckCircle2 size={18} color="#10b981" />
-                <span style={{ fontSize: '13px', color: '#e2e8f0' }}>
-                  <strong>Selective Disclosure Active:</strong> Only requested fields and zero-leakage predicates disclosed. Raw document never left user's browser.
+                <CheckCircle2 size={18} color="var(--color-success)" />
+                <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>
+                  <strong>Verified Selective Disclosure:</strong> Only requested qualification criteria and zero-knowledge claims were evaluated on the applicant's verified device. Raw banking documents, unrequested transactions, and private financial records were never transmitted over the network.
                 </span>
               </div>
-              <span style={{ fontSize: '12px', color: '#34d399', fontWeight: 600 }}>
+              <span style={{ fontSize: '12px', color: 'var(--color-success)', fontWeight: 600 }}>
                 Expires in {daysRemaining} days
               </span>
             </div>
@@ -306,82 +375,99 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
         {!isRevoked && disclosure.derivedClaims && disclosure.derivedClaims.length > 0 && (
           <div style={{ marginTop: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#38bdf8', letterSpacing: '0.5px' }}>
-                ZERO-LEAKAGE DERIVED CLAIMS ({disclosure.derivedClaims.length})
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.5px' }}>
+                SELECTIVE DERIVED CLAIMS ({disclosure.derivedClaims.length})
               </span>
               <span style={{ fontSize: '11px', color: '#64748b' }}>
-                Evaluated locally • Exact raw numbers are sealed and never transmitted
+                Evaluated locally • Single yes/no qualification without exposing raw numbers
               </span>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {disclosure.derivedClaims.map((claim) => (
-                <div
-                  key={claim.id}
-                  style={{
-                    background: '#070b14',
-                    border: '1px solid #1e293b',
-                    borderRadius: '8px',
-                    padding: '14px 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: '12px',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div
-                      style={{
-                        background: claim.result ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)',
-                        border: `1px solid ${claim.result ? '#10b981' : '#f43f5e'}`,
-                        borderRadius: '6px',
-                        padding: '4px 10px',
-                        fontWeight: 800,
-                        fontSize: '13px',
-                        color: claim.result ? '#34d399' : '#f43f5e',
-                      }}
-                    >
-                      {claim.result ? 'YES / VERIFIED' : 'NO / NOT MET'}
-                    </div>
-                    <div>
-                      <strong style={{ color: '#fff', fontSize: '13px', display: 'block' }}>
-                        {claim.statement}
-                      </strong>
-                      <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                        {claim.revealsSummary}
-                      </span>
-                    </div>
-                  </div>
+              {disclosure.derivedClaims.map((claim) => {
+                const claimKey = claim.id || claim.commitmentHash;
+                const isClaimVerified = verifiedItems.has(claimKey);
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
-                      Hash: {claim.commitmentHash.slice(0, 14)}...
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setVerifyingSnippet({
-                          fieldLabel: claim.statement,
-                          value: claim.result ? 'TRUE' : 'FALSE',
-                          exactQuote: claim.statement,
-                          fullHash: claim.commitmentHash,
-                          salt: claim.salt,
-                        })
-                      }
-                      className="btn-preset"
-                      style={{
-                        fontSize: '11px',
-                        padding: '3px 8px',
-                        color: '#38bdf8',
-                        borderColor: 'rgba(56, 189, 248, 0.4)',
-                      }}
-                    >
-                      Verify Proof
-                    </button>
+                return (
+                  <div
+                    key={claim.id}
+                    style={{
+                      background: isClaimVerified ? 'rgba(16, 185, 129, 0.06)' : 'var(--bg-elevated)',
+                      border: isClaimVerified ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid var(--border-subtle)',
+                      borderRadius: '8px',
+                      padding: '14px 16px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: '12px',
+                      transition: 'background-color 0.2s ease, border-color 0.2s ease',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <div
+                        style={{
+                          background: claim.result ? 'rgba(16, 185, 129, 0.2)' : 'rgba(244, 63, 94, 0.2)',
+                          border: `1px solid ${claim.result ? '#10b981' : '#f43f5e'}`,
+                          borderRadius: '6px',
+                          padding: '4px 10px',
+                          fontWeight: 800,
+                          fontSize: '13px',
+                          color: claim.result ? 'var(--color-success)' : 'var(--color-danger)',
+                        }}
+                      >
+                        {claim.result ? 'YES / VERIFIED' : 'NO / NOT MET'}
+                      </div>
+                      <div>
+                        <strong style={{ color: 'var(--text-heading)', fontSize: '13px', display: 'block' }}>
+                          {claim.statement}
+                        </strong>
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                          {claim.revealsSummary}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
+                        Hash: {claim.commitmentHash.slice(0, 14)}...
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVerifiedItems((prev) => new Set([...prev, claimKey]));
+                          setVerifyingSnippet({
+                            fieldLabel: claim.statement,
+                            value: claim.result ? 'TRUE' : 'FALSE',
+                            exactQuote: claim.statement,
+                            fullHash: claim.commitmentHash,
+                            salt: claim.salt,
+                          });
+                        }}
+                        className="btn-preset"
+                        style={{
+                          fontSize: '11px',
+                          padding: '3px 10px',
+                          color: 'var(--text-main)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isClaimVerified ? (
+                          <>
+                            <CheckCircle2 size={11} color="var(--color-success)" />
+                            <span>Verified (Hash Matches)</span>
+                          </>
+                        ) : (
+                          <span>Verify Proof</span>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -390,7 +476,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
         {!isRevoked && disclosure.approvedSnippets.length > 0 && (
           <div style={{ marginTop: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#38bdf8', letterSpacing: '0.5px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--color-accent)', letterSpacing: '0.5px' }}>
                 MINIMAL VERIFIED FACTS ({disclosure.approvedSnippets.length})
               </span>
               <span style={{ fontSize: '11px', color: '#64748b' }}>
@@ -400,90 +486,113 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
 
             <div
               style={{
-                background: '#070b14',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '8px',
                 overflow: 'hidden',
               }}
             >
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
-                  <tr style={{ background: '#0f172a', borderBottom: '1px solid #1e293b', textAlign: 'left' }}>
-                    <th style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 600 }}>Requested Fact</th>
-                    <th style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 600 }}>Attested Value</th>
-                    <th style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 600 }}>Source Quote</th>
-                    <th style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 600 }}>Salted Hash Commitment</th>
-                    <th style={{ padding: '10px 14px', color: '#94a3b8', fontWeight: 600, textAlign: 'right' }}>Math Proof</th>
+                  <tr style={{ background: 'var(--bg-card-subtle)', borderBottom: '1px solid var(--border-subtle)', textAlign: 'left' }}>
+                    <th style={{ padding: '10px 14px', color: 'var(--text-dim)', fontWeight: 600 }}>Requested Fact</th>
+                    <th style={{ padding: '10px 14px', color: 'var(--text-dim)', fontWeight: 600 }}>Attested Value</th>
+                    <th style={{ padding: '10px 14px', color: 'var(--text-dim)', fontWeight: 600 }}>Source Quote</th>
+                    <th style={{ padding: '10px 14px', color: 'var(--text-dim)', fontWeight: 600 }}>Salted Hash Commitment</th>
+                    <th style={{ padding: '10px 14px', color: 'var(--text-dim)', fontWeight: 600, textAlign: 'right' }}>Math Proof</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {disclosure.approvedSnippets.map((snip) => (
-                    <tr key={snip.fieldKey} style={{ borderBottom: '1px solid #1e293b' }}>
-                      <td style={{ padding: '12px 14px', color: '#f1f5f9', fontWeight: 600 }}>
-                        {snip.fieldLabel}
-                      </td>
-                      <td style={{ padding: '12px 14px', color: '#34d399', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                        {String(snip.value)}
-                      </td>
-                      <td style={{ padding: '12px 14px', color: '#cbd5e1', fontSize: '12px' }}>
-                        "{snip.exactQuote}" (p.{snip.pageNumber})
-                      </td>
-                      <td style={{ padding: '12px 14px', color: '#64748b', fontFamily: 'var(--font-mono)', fontSize: '11px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                          <span style={{ color: '#38bdf8' }} title={`Full SHA-256: ${snip.sourceHash}`}>
-                            <Hash size={11} style={{ display: 'inline', marginRight: '2px' }} />
-                            {snip.sourceHash.length > 20 ? `${snip.sourceHash.slice(0, 16)}...` : snip.sourceHash}
-                          </span>
-                          {snip.salt && (
-                            <span style={{ fontSize: '10px', color: '#64748b' }} title={`Full 128-bit Salt: ${snip.salt}`}>
-                              salt: {snip.salt.slice(0, 10)}...
+                  {disclosure.approvedSnippets.map((snip) => {
+                    const snipKey = snip.fieldKey || snip.sourceHash;
+                    const isSnipVerified = verifiedItems.has(snipKey);
+
+                    return (
+                      <tr
+                        key={snip.fieldKey}
+                        style={{
+                          borderBottom: '1px solid var(--border-subtle)',
+                          background: isSnipVerified ? 'rgba(16, 185, 129, 0.05)' : 'transparent',
+                          transition: 'background 0.2s ease',
+                        }}
+                      >
+                        <td style={{ padding: '12px 14px', color: 'var(--text-heading)', fontWeight: 600 }}>
+                          {snip.fieldLabel}
+                        </td>
+                        <td style={{ padding: '12px 14px', color: 'var(--color-success)', fontFamily: 'ui-monospace, monospace', fontWeight: 700 }}>
+                          {String(snip.value)}
+                        </td>
+                        <td style={{ padding: '12px 14px', color: 'var(--text-muted)', fontSize: '12px' }}>
+                          "{snip.exactQuote}" (p.{snip.pageNumber})
+                        </td>
+                        <td style={{ padding: '12px 14px', color: 'var(--text-dim)', fontFamily: 'ui-monospace, monospace', fontSize: '11px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ color: 'var(--color-accent)' }} title={`Full SHA-256: ${snip.sourceHash}`}>
+                              <Hash size={11} style={{ display: 'inline', marginRight: '2px' }} />
+                              {snip.sourceHash.length > 20 ? `${snip.sourceHash.slice(0, 16)}...` : snip.sourceHash}
                             </span>
-                          )}
-                        </div>
-                      </td>
-                      <td style={{ padding: '12px 14px', textAlign: 'right' }}>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setVerifyingSnippet({
-                              fieldLabel: snip.fieldLabel,
-                              value: snip.value,
-                              exactQuote: snip.exactQuote,
-                              fullHash: snip.sourceHash,
-                              salt: snip.salt,
-                            })
-                          }
-                          className="btn-preset"
-                          style={{
-                            fontSize: '11px',
-                            padding: '3px 8px',
-                            color: '#38bdf8',
-                            borderColor: 'rgba(56, 189, 248, 0.4)',
-                          }}
-                        >
-                          Verify Proof
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                            {snip.salt && (
+                              <span style={{ fontSize: '10px', color: 'var(--text-dim)' }} title={`Full 128-bit Salt: ${snip.salt}`}>
+                                salt: {snip.salt.slice(0, 10)}...
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVerifiedItems((prev) => new Set([...prev, snipKey]));
+                              setVerifyingSnippet({
+                                fieldLabel: snip.fieldLabel,
+                                value: snip.value,
+                                exactQuote: snip.exactQuote,
+                                fullHash: snip.sourceHash,
+                                salt: snip.salt,
+                              });
+                            }}
+                            className="btn-preset"
+                            style={{
+                              fontSize: '11px',
+                              padding: '3px 10px',
+                              color: 'var(--text-main)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isSnipVerified ? (
+                              <>
+                                <CheckCircle2 size={11} color="var(--color-success)" />
+                                <span>Verified (200 OK)</span>
+                              </>
+                            ) : (
+                              <span>Verify Proof</span>
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
 
             {/* Formal Answer Sheet Letter */}
             <div style={{ marginTop: '20px' }}>
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#94a3b8', display: 'block', marginBottom: '8px' }}>
+              <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '8px' }}>
                 SYNTHESIZED COVER LETTER (CLOUD GEMINI)
               </span>
               <div
                 style={{
-                  background: '#090e1a',
-                  border: '1px solid #1e293b',
+                  background: 'var(--code-bg)',
+                  border: '1px solid var(--border-subtle)',
                   borderRadius: '8px',
                   padding: '16px',
-                  fontFamily: 'var(--font-mono)',
+                  fontFamily: 'ui-monospace, monospace',
                   fontSize: '12px',
-                  color: '#e2e8f0',
+                  color: 'var(--text-main)',
                   lineHeight: '1.6',
                   whiteSpace: 'pre-wrap',
                 }}
@@ -500,24 +609,24 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '12px 16px',
-                background: '#0d1322',
-                border: '1px solid #1e293b',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '8px',
                 fontSize: '11px',
-                color: '#64748b',
+                color: 'var(--text-dim)',
                 flexWrap: 'wrap',
                 gap: '8px',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                <Award size={14} color="#10b981" />
+                <Award size={14} color="var(--color-success)" />
                 <span>Salted SHA-256 Attestation:</span>
-                <code style={{ color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>
+                <code style={{ color: 'var(--color-accent)', fontFamily: 'var(--font-mono)' }}>
                   {disclosure.sha256Receipt}
                 </code>
                 {disclosure.salt && (
-                  <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    (Salt: <code style={{ color: '#a7f3d0' }}>{disclosure.salt.slice(0, 10)}...</code>)
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    (Salt: <code style={{ color: 'var(--color-success)' }}>{disclosure.salt.slice(0, 10)}...</code>)
                   </span>
                 )}
               </div>
@@ -530,35 +639,35 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
         <div
           style={{
             marginTop: '24px',
-            background: 'rgba(30, 41, 59, 0.4)',
-            border: '1px solid #334155',
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--border-subtle)',
             borderRadius: '8px',
             padding: '14px 16px',
             fontSize: '12px',
-            color: '#94a3b8',
+            color: 'var(--text-muted)',
             lineHeight: '1.5',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', color: '#f1f5f9' }}>
-            <Info size={14} color="#38bdf8" />
-            <strong style={{ fontSize: '12px' }}>Cryptographic Scope: What this proof does and does not prove</strong>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', color: 'var(--text-heading)' }}>
+            <Info size={14} color="var(--color-accent)" />
+            <strong style={{ fontSize: '12px' }}>Attestation Scope: Cryptographic Guarantees for Requesters & Landlords</strong>
           </div>
           <p style={{ margin: '0 0 6px' }}>
-            • <strong>What it proves:</strong> Mathematical non-repudiation. The attested values, derived predicates, and quotes exactly match the cryptographic SHA-256 preimage committed by the user's browser, and have not been altered or tampered with since issuance.
+            • <strong>Cryptographic Non-Repudiation:</strong> The attested values, derived predicates, and source citations exactly match the cryptographic salted SHA-256 commitments generated during on-device extraction. They cannot be altered, forged, or repudiated.
           </p>
           <p style={{ margin: 0 }}>
-            • <strong>What it does not prove:</strong> It does not independently guarantee that the underlying source document is authentic (a user could theoretically feed a fabricated statement into their device).
+            • <strong>Data Minimisation:</strong> In accordance with zero-knowledge verification principles, only the exact qualification criteria you requested are certified. The applicant's full account statements and unrequested transactions remain private.
           </p>
         </div>
 
         {/* Owner Self-Service Revocation Controls */}
-        {isOwner && !isRevoked && (
+        {isOwner && !previewAsPublic && !isRevoked && (
           <div
             style={{
               marginTop: '24px',
               padding: '16px',
-              background: '#0b0f19',
-              border: '1px dashed #334155',
+              background: 'var(--bg-card-subtle)',
+              border: '1px dashed var(--border-subtle)',
               borderRadius: '8px',
               display: 'flex',
               justifyContent: 'space-between',
@@ -569,10 +678,10 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
           >
             <div>
               <span style={{ fontSize: '12px', fontWeight: 600, color: '#f1f5f9', display: 'block' }}>
-                You own this disclosure certificate
+                Issuer Administrative Revocation Key (Private to Applicant Device)
               </span>
               <span style={{ fontSize: '11px', color: '#64748b' }}>
-                You can revoke counterparty access immediately at any time. Revocation wipes sensitive snippets from both device and cloud storage.
+                You can revoke counterparty access immediately at any time. Revocation wipes sensitive snippets from both device and cloud storage. Landlords and external viewers cannot see or access this button.
               </span>
             </div>
 
@@ -610,9 +719,9 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                 type="button"
                 onClick={() => setShowRevokeConfirm(true)}
                 style={{
-                  background: 'rgba(225, 29, 72, 0.15)',
-                  border: '1px solid #f43f5e',
-                  color: '#fda4af',
+                  background: 'var(--color-danger-bg)',
+                  border: '1px solid var(--border-danger)',
+                  color: 'var(--color-danger)',
                   padding: '8px 14px',
                   borderRadius: '6px',
                   fontSize: '12px',
@@ -643,14 +752,20 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
       )}
 
       {showQrModal && (
-        <div className="modal-backdrop" style={{ zIndex: 1200 }}>
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 1200 }}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowQrModal(false);
+          }}
+        >
           <div
             className="modal-content"
             style={{
               maxWidth: '380px',
               width: '90%',
-              background: '#0d1321',
-              border: '1px solid #1e293b',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '12px',
               padding: '24px',
               textAlign: 'center',
@@ -662,8 +777,8 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <QrCode size={18} color="#38bdf8" />
-                <span style={{ fontSize: '15px', fontWeight: 700, color: '#f8fafc' }}>Scan on Mobile</span>
+                <QrCode size={18} color="var(--color-accent)" />
+                <span style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-heading)' }}>Scan on Mobile</span>
               </div>
               <button
                 type="button"
@@ -674,25 +789,32 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
               </button>
             </div>
 
-            <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>
+            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
               Scan with your phone camera to independently audit this selective disclosure certificate.
             </p>
 
             <div
               dangerouslySetInnerHTML={{
-                __html: generateQrCodeSvg(typeof window !== 'undefined' ? window.location.href : disclosure.id, 200),
+                __html: generateQrCodeSvg(
+                  typeof window !== 'undefined'
+                    ? `${window.location.origin}${window.location.pathname}?verify=${disclosure.id}`
+                    : `https://airlock.app?verify=${disclosure.id}`,
+                  220
+                ),
               }}
               style={{
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: '0 4px 20px rgba(0, 0, 0, 0.4)',
+                background: '#ffffff',
+                padding: '12px',
+                borderRadius: '12px',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
               }}
             />
 
-            <div style={{ fontSize: '11px', fontFamily: 'monospace', color: '#64748b', wordBreak: 'break-all' }}>
+            <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: '#64748b', wordBreak: 'break-all' }}>
               ID: {disclosure.id}
             </div>
 

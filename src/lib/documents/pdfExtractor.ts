@@ -5,6 +5,7 @@
  * bytes to any cloud API or external service.
  * Supports:
  * - Direct text streams (BT ... ET, Tj, TJ)
+ * - ASCII85Decode filter (ReportLab / Python PDF standard)
  * - FlateDecode decompression via native browser DecompressionStream API
  * - Multi-page structure extraction
  */
@@ -23,6 +24,43 @@ export interface PdfExtractionResult {
 }
 
 /**
+ * Decodes ASCII85 (Base85) encoded stream data
+ */
+function decodeAscii85(str: string): Uint8Array {
+  const clean = str.replace(/<~|~>|\s/g, '');
+  const out: number[] = [];
+  let tuple = 0;
+  let count = 0;
+
+  for (let i = 0; i < clean.length; i++) {
+    const c = clean.charCodeAt(i);
+    if (clean[i] === 'z' && count === 0) {
+      out.push(0, 0, 0, 0);
+      continue;
+    }
+    if (c < 33 || c > 117) continue;
+    tuple = tuple * 85 + (c - 33);
+    count++;
+    if (count === 5) {
+      out.push((tuple >> 24) & 255, (tuple >> 16) & 255, (tuple >> 8) & 255, tuple & 255);
+      tuple = 0;
+      count = 0;
+    }
+  }
+
+  if (count > 1) {
+    for (let i = count; i < 5; i++) {
+      tuple = tuple * 85 + 84;
+    }
+    for (let i = 0; i < count - 1; i++) {
+      out.push((tuple >> (24 - i * 8)) & 255);
+    }
+  }
+
+  return new Uint8Array(out);
+}
+
+/**
  * Extracts raw ASCII/UTF-8 strings from PDF TJ array or Tj string
  */
 function parsePdfStringLiterals(streamText: string): string {
@@ -34,13 +72,12 @@ function parsePdfStringLiterals(streamText: string): string {
 
   while ((match = tjRegex.exec(streamText)) !== null) {
     const arrayContent = match[1];
-    // Extract everything inside parentheses (str)
     const parenRegex = /\((.*?)(?<!\\)\)/g;
     let parenMatch: RegExpExecArray | null;
     let lineStr = '';
     while ((parenMatch = parenRegex.exec(arrayContent)) !== null) {
       lineStr += parenMatch[1]
-        .replace(/\\([()\\])/g, '$1') // unescape \( \) \\
+        .replace(/\\([()\\])/g, '$1')
         .replace(/\\n/g, '\n')
         .replace(/\\r/g, '')
         .replace(/\\t/g, ' ');
@@ -69,20 +106,18 @@ function parsePdfStringLiterals(streamText: string): string {
     textChunks.push(match[1].trim());
   }
 
-  return textChunks.join(' ');
+  return textChunks.join('\n');
 }
 
 /**
  * Decompresses a raw Uint8Array Flate stream using native DecompressionStream
  */
 async function decompressFlate(bytes: Uint8Array): Promise<string> {
-  // If DecompressionStream is not available (older runtime), fallback to raw text scan
   if (typeof DecompressionStream === 'undefined') {
     return new TextDecoder('latin1').decode(bytes);
   }
 
   try {
-    // Try zlib format ('deflate')
     const ds = new DecompressionStream('deflate');
     const writer = ds.writable.getWriter();
     writer.write(bytes as unknown as BufferSource);
@@ -91,7 +126,6 @@ async function decompressFlate(bytes: Uint8Array): Promise<string> {
     return new TextDecoder('latin1').decode(decompressed);
   } catch {
     try {
-      // Try raw deflate format ('deflate-raw') by stripping 2-byte zlib header if present
       const rawBytes = bytes.length > 2 && bytes[0] === 0x78 ? bytes.slice(2, -4) : bytes;
       const dsRaw = new DecompressionStream('deflate-raw');
       const writer = dsRaw.writable.getWriter();
@@ -100,7 +134,6 @@ async function decompressFlate(bytes: Uint8Array): Promise<string> {
       const decompressed = await new Response(dsRaw.readable).arrayBuffer();
       return new TextDecoder('latin1').decode(decompressed);
     } catch {
-      // Fallback: decode directly (works on uncompressed streams)
       return new TextDecoder('latin1').decode(bytes);
     }
   }
@@ -135,11 +168,23 @@ export async function extractTextFromPdf(
     const streamEnd = rawContent.indexOf(streamTrailer, dataStart);
     if (streamEnd === -1) break;
 
-    const streamBytes = uint8.slice(dataStart, streamEnd);
-    
-    // Check if this stream is preceded by /Filter /FlateDecode
+    // Clean trailing whitespace / newlines before endstream
+    let cleanedEnd = streamEnd;
+    while (cleanedEnd > dataStart && (uint8[cleanedEnd - 1] === 10 || uint8[cleanedEnd - 1] === 13 || uint8[cleanedEnd - 1] === 32)) {
+      cleanedEnd--;
+    }
+
     const dictSlice = rawContent.slice(Math.max(0, streamStart - 400), streamStart);
-    const isFlate = /Filter\s*\/?FlateDecode/i.test(dictSlice);
+    const isAscii85 = /ASCII85Decode/i.test(dictSlice);
+    const isFlate = /FlateDecode/i.test(dictSlice);
+
+    let streamBytes: Uint8Array;
+    if (isAscii85) {
+      const streamAscii = rawContent.slice(dataStart, cleanedEnd);
+      streamBytes = decodeAscii85(streamAscii);
+    } else {
+      streamBytes = uint8.slice(dataStart, cleanedEnd);
+    }
 
     let decodedStreamText = '';
     if (isFlate) {
@@ -158,7 +203,7 @@ export async function extractTextFromPdf(
     searchIndex = streamEnd + streamTrailer.length;
   }
 
-  // If no streams yielded text, fallback to global string literal scan on the raw file
+  // Fallback if no streams matched
   if (pagesText.length === 0) {
     const fallbackText = parsePdfStringLiterals(rawContent);
     if (fallbackText.trim()) {

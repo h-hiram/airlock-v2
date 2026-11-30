@@ -27,13 +27,12 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0, 0, 0, 0.85)',
-        backdropFilter: 'blur(6px)',
+        background: 'rgba(3, 7, 18, 0.88)',
         zIndex: 10000,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '20px',
+        padding: '24px',
       }}
     >
       <div
@@ -43,15 +42,15 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
           width: '100%',
           maxHeight: '90vh',
           overflowY: 'auto',
-          background: '#0d111a',
-          border: '1px solid #1e2638',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
           borderRadius: '12px',
-          boxShadow: '0 20px 40px rgba(0, 0, 0, 0.6)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
         }}
       >
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div
               style={{
                 width: '34px',
@@ -63,13 +62,13 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
                 justifyContent: 'center',
               }}
             >
-              <ShieldCheck size={20} color="#38bdf8" />
+              <ShieldCheck size={20} color="var(--color-accent)" />
             </div>
             <div>
-              <h3 style={{ fontSize: '17px', fontWeight: 700, color: '#fff', margin: 0 }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-heading)', margin: 0 }}>
                 Environment & Security Architecture
               </h3>
-              <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>
+              <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0 }}>
                 Zero-Frontend-Secrets & Air-Gap Compliance
               </p>
             </div>
@@ -77,7 +76,7 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
           <button
             type="button"
             onClick={onClose}
-            style={{ background: 'transparent', border: 'none', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+            style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: '4px' }}
           >
             <X size={20} />
           </button>
@@ -86,8 +85,8 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
         {/* Security Architecture Callout */}
         <div
           style={{
-            background: 'rgba(16, 185, 129, 0.08)',
-            border: '1px solid rgba(16, 185, 129, 0.25)',
+            background: 'var(--color-success-bg)',
+            border: '1px solid var(--border-success)',
             borderRadius: '8px',
             padding: '12px 14px',
             marginBottom: '16px',
@@ -96,8 +95,8 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             gap: '10px',
           }}
         >
-          <Lock size={16} color="#34d399" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '12px', color: '#e2e8f0', lineHeight: '1.45' }}>
+          <Lock size={16} color="var(--color-success)" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <div style={{ fontSize: '12px', color: 'var(--text-main)', lineHeight: '1.45' }}>
             <strong>Zero-Frontend-Secrets Guarantee:</strong> In strict compliance with hackathon security rules and data protection mandates, credentials are <strong>never entered through or displayed in the frontend interface</strong>. All API keys, project credentials, and App Check tokens are injected exclusively via secure environment variables (<code>.env.local</code>) to prevent exfiltration and credential tampering.
           </div>
         </div>
@@ -107,8 +106,8 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
           {/* Card 1: Environment Ingestion */}
           <div
             style={{
-              background: '#131826',
-              border: '1px solid #232c40',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '12px 14px',
               display: 'flex',
@@ -117,12 +116,12 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Key size={16} color="#38bdf8" />
+              <Key size={16} color="var(--color-accent)" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
                   Firebase Web API Key
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                   Source: Gitignored <code>.env.local</code> (VITE_FIREBASE_API_KEY)
                 </div>
               </div>
@@ -132,24 +131,24 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
                 style={{
                   fontSize: '11px',
                   fontFamily: 'var(--font-mono)',
-                  background: 'rgba(56, 189, 248, 0.1)',
-                  color: '#38bdf8',
+                  background: 'var(--color-accent-subtle)',
+                  color: 'var(--color-accent)',
                   padding: '3px 8px',
                   borderRadius: '4px',
-                  border: '1px solid rgba(56, 189, 248, 0.2)',
+                  border: '1px solid var(--border-active)',
                 }}
               >
                 •••••••••••••••••••••••• [Protected]
               </span>
-              <CheckCircle2 size={14} color="#34d399" />
+              <CheckCircle2 size={14} color="var(--color-success)" />
             </div>
           </div>
 
           {/* Card 2: Firebase Project */}
           <div
             style={{
-              background: '#131826',
-              border: '1px solid #232c40',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '12px 14px',
               display: 'flex',
@@ -160,7 +159,7 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Database size={16} color="#a78bfa" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
                   Cloud Project Identifier
                 </div>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>
@@ -179,7 +178,7 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
                 {status.projectId || 'Running local deterministic simulation'}
               </span>
               {status.isConfigured ? (
-                <CheckCircle2 size={14} color="#34d399" />
+                <CheckCircle2 size={14} color="var(--color-success)" />
               ) : (
                 <AlertTriangle size={14} color="#f59e0b" />
               )}
@@ -189,8 +188,8 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
           {/* Card 3: Storage Hardening */}
           <div
             style={{
-              background: '#131826',
-              border: '1px solid #232c40',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '12px 14px',
               display: 'flex',
@@ -199,12 +198,12 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <HardDrive size={16} color="#34d399" />
+              <HardDrive size={16} color="var(--color-success)" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
                   Browser Storage Hardening
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                   localStorage credential storage strictly disabled
                 </div>
               </div>
@@ -213,24 +212,24 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
               <span
                 style={{
                   fontSize: '11px',
-                  background: 'rgba(16, 185, 129, 0.1)',
-                  color: '#34d399',
+                  background: 'var(--color-success-bg)',
+                  color: 'var(--color-success)',
                   padding: '3px 8px',
                   borderRadius: '4px',
-                  border: '1px solid rgba(16, 185, 129, 0.2)',
+                  border: '1px solid var(--border-success)',
                 }}
               >
                 Hardened (0 Secrets)
               </span>
-              <CheckCircle2 size={14} color="#34d399" />
+              <CheckCircle2 size={14} color="var(--color-success)" />
             </div>
           </div>
 
           {/* Card 4: App Check Token Protection */}
           <div
             style={{
-              background: '#131826',
-              border: '1px solid #232c40',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '12px 14px',
               display: 'flex',
@@ -239,12 +238,12 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Lock size={16} color="#fbbf24" />
+              <Lock size={16} color="var(--color-warning)" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
                   App Check & Replay Defense
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                   Debug tokens isolated in <code>.env.local</code>
                 </div>
               </div>
@@ -253,24 +252,24 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
               <span
                 style={{
                   fontSize: '11px',
-                  background: 'rgba(245, 158, 11, 0.1)',
-                  color: '#fbbf24',
+                  background: 'var(--color-warning-bg)',
+                  color: 'var(--color-warning)',
                   padding: '3px 8px',
                   borderRadius: '4px',
-                  border: '1px solid rgba(245, 158, 11, 0.2)',
+                  border: '1px solid var(--border-warning)',
                 }}
               >
                 {status.hasAppCheck ? 'App Check Active' : 'Debug Token Armed'}
               </span>
-              <CheckCircle2 size={14} color="#34d399" />
+              <CheckCircle2 size={14} color="var(--color-success)" />
             </div>
           </div>
 
           {/* Card 5: Firebase Remote Config */}
           <div
             style={{
-              background: '#131826',
-              border: '1px solid #232c40',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '12px 14px',
               display: 'flex',
@@ -279,12 +278,12 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Sliders size={16} color="#38bdf8" />
+              <Sliders size={16} color="var(--color-accent)" />
               <div>
-                <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>
                   Firebase Remote Config
                 </div>
-                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
                   Dynamic Model: <code>{rc.geminiCloudModel}</code> (Threshold limit: {rc.probeThresholdLimit})
                 </div>
               </div>
@@ -293,16 +292,16 @@ export const ConfigModal: React.FC<Props> = ({ isOpen, onClose, onConfigUpdated 
               <span
                 style={{
                   fontSize: '11px',
-                  background: rc.status === 'active' ? 'rgba(56, 189, 248, 0.1)' : 'rgba(148, 163, 184, 0.1)',
-                  color: rc.status === 'active' ? '#38bdf8' : '#94a3b8',
+                  background: rc.status === 'active' ? 'var(--color-accent-subtle)' : 'rgba(148, 163, 184, 0.1)',
+                  color: rc.status === 'active' ? 'var(--color-accent)' : 'var(--text-dim)',
                   padding: '3px 8px',
                   borderRadius: '4px',
-                  border: `1px solid ${rc.status === 'active' ? 'rgba(56, 189, 248, 0.2)' : 'rgba(148, 163, 184, 0.2)'}`,
+                  border: `1px solid ${rc.status === 'active' ? 'var(--border-active)' : 'var(--border-subtle)'}`,
                 }}
               >
                 {rc.status === 'active' ? 'Live Cloud Sync' : 'In-App Defaults'}
               </span>
-              <CheckCircle2 size={14} color="#34d399" />
+              <CheckCircle2 size={14} color="var(--color-success)" />
             </div>
           </div>
         </div>

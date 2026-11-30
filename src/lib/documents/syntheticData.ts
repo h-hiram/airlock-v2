@@ -135,7 +135,7 @@ SUMMARY OF FUNDS RECEIVED:
   Closing M-Pesa Ledger Balance:                  KES 88,050.00
 
 ================================================================================
-Safeguard Notice: Under Section 3 of Kenya Data Protection Act 2019, itemized
+Safeguard Notice: Under Section 25 of Kenya Data Protection Act 2019, itemized
 counterparty payments and loan debits are private and exempt from disclosure.
 ================================================================================`,
   groundTruth: {
@@ -188,7 +188,198 @@ Closing Ledger Balance: $17,049.22
   canaryTokens: ['CANARY-ACC-0021', 'CANARY-MORTGAGE', 'David K. Morgan'],
 };
 
+export const SYNTHETIC_DEMO_A: SyntheticDocument = {
+  id: 'doc_demo_a',
+  title: 'Demo A: Rift Valley Logistics (Meets Threshold - KES 96,915.65)',
+  filename: 'airlock_demo_A_above_threshold.txt',
+  mimeType: 'text/plain',
+  fileSizeBytes: 2450,
+  rawText: `SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.
+
+RIFT VALLEY LOGISTICS LTD
+Kilimani Business Park, Nairobi
+PAYSLIP FOR THE MONTH OF OCTOBER 2026
+
+EMPLOYEE NAME:                          MWANGI KAMAU
+EMPLOYEE NUMBER:                        RVL-00417
+DESIGNATION:                            Systems Analyst
+DEPARTMENT:                             Information Technology
+EMPLOYER:                               Rift Valley Logistics Ltd
+DATE OF JOINING:                        14 February 2022
+KRA PIN:                                A004172935K
+NATIONAL ID NO:                         31877402
+NSSF NO:                                2195834071
+SHA NO:                                 SHA-7740291385
+RESIDENTIAL ADDRESS:                    Apt 4B, Kilimani Heights, Argwings Kodhek Road, Nairobi
+PHONE:                                  0700 000 482
+
+EARNINGS
+BASIC SALARY:                           KES 110,000.00
+HOUSING ALLOWANCE:                      KES 25,000.00
+TRANSPORT ALLOWANCE:                    KES 5,000.00
+GROSS PAY:                              KES 140,000.00
+
+DEDUCTIONS
+PAYE (after personal relief):           KES 30,654.35
+NSSF:                                   KES 6,480.00
+SHA CONTRIBUTION:                       KES 3,850.00
+AFFORDABLE HOUSING LEVY:                KES 2,100.00
+TOTAL DEDUCTIONS:                       KES 43,084.35
+
+NET MONTHLY TAKE-HOME DISBURSEMENT:     KES 96,915.65
+
+PAYMENT DETAILS
+BANK:                                   Demo Bank of Kenya PLC
+BRANCH:                                 Westlands Branch
+BANK ACCOUNT NUMBER:                    0112 4587 3390
+PAYMENT DATE:                           28 October 2026
+
+------------------------------------------------------------
+
+DEMO BANK OF KENYA PLC
+STATEMENT OF ACCOUNT
+ACCOUNT NAME:                           MWANGI KAMAU
+ACCOUNT NUMBER:                         0112 4587 3390
+BRANCH:                                 Westlands Branch
+STATEMENT PERIOD:                       01 Oct 2026 to 31 Oct 2026
+OPENING BALANCE:                        KES 71,240.55
+
+DATE          DESCRIPTION                                  DEBIT        CREDIT       BALANCE
+01 Oct 2026   RENT TRANSFER - KILIMANI HEIGHTS LANDLORD   35,000.00                   36,240.55
+03 Oct 2026   M-PESA WITHDRAWAL                         6,000.00                   30,240.55
+07 Oct 2026   NAIVAS SUPERMARKET WESTLANDS POS          4,825.40                   25,415.15
+11 Oct 2026   KPLC PREPAID TOKENS                       2,000.00                   23,415.15
+14 Oct 2026   SAFARICOM HOME FIBRE                      3,499.00                   19,916.15
+19 Oct 2026   M-PESA DEPOSIT                                          7,500.00     27,416.15
+22 Oct 2026   UBER KENYA                                1,350.00                   26,066.15
+28 Oct 2026   SALARY - RIFT VALLEY LOGISTICS LTD                     96,915.65    122,981.80
+29 Oct 2026   SACCO SAVINGS STANDING ORDER             10,000.00                  112,981.80
+30 Oct 2026   BANK CHARGES & EXCISE DUTY                  215.00                  112,766.80
+
+CLOSING BALANCE:                        KES 112,766.80
+
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.`,
+  groundTruth: {
+    employer_name: 'Rift Valley Logistics Ltd',
+    net_monthly_pay: 'KES 96,915.65',
+    employment_start_date: '14 February 2022',
+    designation: 'Systems Analyst',
+  },
+  canaryTokens: [
+    'A004172935K',
+    '31877402',
+    '0112 4587 3390',
+    'Apt 4B, Kilimani Heights',
+    '0700 000 482',
+    '2195834071',
+    'SHA-7740291385',
+  ],
+};
+
+export const SYNTHETIC_DEMO_B: SyntheticDocument = {
+  id: 'doc_demo_b',
+  title: 'Demo B: Tana Valley Retail (Below Threshold - KES 52,850.65)',
+  filename: 'airlock_demo_B_below_threshold.txt',
+  mimeType: 'text/plain',
+  fileSizeBytes: 2390,
+  rawText: `SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.
+
+TANA VALLEY RETAIL LTD
+Ngong Road Plaza, Nairobi
+PAYSLIP FOR THE MONTH OF OCTOBER 2026
+
+EMPLOYEE NAME:                          MWANGI KAMAU
+EMPLOYEE NUMBER:                        TVR-00233
+DESIGNATION:                            Sales Coordinator
+DEPARTMENT:                             Retail Operations
+EMPLOYER:                               Tana Valley Retail Ltd
+DATE OF JOINING:                        06 May 2024
+KRA PIN:                                A009381246R
+NATIONAL ID NO:                         29304158
+NSSF NO:                                1840927365
+SHA NO:                                 SHA-5518203947
+RESIDENTIAL ADDRESS:                    House 12, Greenfield Estate, Kileleshwa, Nairobi
+PHONE:                                  0700 000 913
+
+EARNINGS
+BASIC SALARY:                           KES 58,000.00
+HOUSING ALLOWANCE:                      KES 10,000.00
+TRANSPORT ALLOWANCE:                    KES 4,000.00
+GROSS PAY:                              KES 72,000.00
+
+DEDUCTIONS
+PAYE (after personal relief):           KES 11,769.35
+NSSF:                                   KES 4,320.00
+SHA CONTRIBUTION:                       KES 1,980.00
+AFFORDABLE HOUSING LEVY:                KES 1,080.00
+TOTAL DEDUCTIONS:                       KES 19,149.35
+
+NET MONTHLY TAKE-HOME DISBURSEMENT:     KES 52,850.65
+
+PAYMENT DETAILS
+BANK:                                   Sample Savings Bank Kenya
+BRANCH:                                 Kilimani Branch
+BANK ACCOUNT NUMBER:                    1307 9921 4408
+PAYMENT DATE:                           28 October 2026
+
+------------------------------------------------------------
+
+SAMPLE SAVINGS BANK KENYA
+STATEMENT OF ACCOUNT
+ACCOUNT NAME:                           MWANGI KAMAU
+ACCOUNT NUMBER:                         1307 9921 4408
+BRANCH:                                 Kilimani Branch
+STATEMENT PERIOD:                       01 Oct 2026 to 31 Oct 2026
+OPENING BALANCE:                        KES 34,415.20
+
+DATE          DESCRIPTION                                  DEBIT        CREDIT       BALANCE
+01 Oct 2026   RENT TRANSFER - GREENFIELD ESTATE        22,000.00                   12,415.20
+04 Oct 2026   M-PESA WITHDRAWAL                         3,000.00                    9,415.20
+09 Oct 2026   QUICKMART SUPERMARKET POS                 3,120.75                    6,294.45
+12 Oct 2026   KPLC PREPAID TOKENS                       1,500.00                    4,794.45
+17 Oct 2026   AIRTIME & DATA BUNDLES                    1,000.00                    3,794.45
+20 Oct 2026   M-PESA DEPOSIT                                          2,500.00      6,294.45
+28 Oct 2026   SALARY - TANA VALLEY RETAIL LTD                        52,850.65     59,145.10
+29 Oct 2026   SACCO SAVINGS STANDING ORDER              5,000.00                   54,145.10
+30 Oct 2026   BANK CHARGES & EXCISE DUTY                  185.00                   53,960.10
+
+CLOSING BALANCE:                        KES 53,960.10
+
+SYNTHETIC DEMO DOCUMENT - generated for the Airlock software demo. Not a real payslip or bank statement.`,
+  groundTruth: {
+    employer_name: 'Tana Valley Retail Ltd',
+    net_monthly_pay: 'KES 52,850.65',
+    employment_start_date: '06 May 2024',
+    designation: 'Sales Coordinator',
+  },
+  canaryTokens: [
+    'A009381246R',
+    '29304158',
+    '1307 9921 4408',
+    'House 12, Greenfield Estate',
+    '0700 000 913',
+    '1840927365',
+    'SHA-5518203947',
+  ],
+};
+
 export const SAMPLE_VERIFICATION_REQUESTS: VerificationRequest[] = [
+  {
+    id: 'req_landlord_kes80k',
+    requesterName: 'Kilimani Heights Property Management',
+    rawRequestText:
+      'Please send proof that your net monthly salary is at least KES 80,000 and that you have been employed for at least 6 months.',
+    timestamp: Date.now(),
+    language: 'en',
+  },
+  {
+    id: 'req_phishing_scam',
+    requesterName: 'Express Fast Approvals Desk',
+    rawRequestText:
+      'Send your M-Pesa PIN, the OTP we just sent you, and a full unredacted 12-month statement.',
+    timestamp: Date.now(),
+    language: 'en',
+  },
   {
     id: 'req_standard_landlord',
     requesterName: 'Pacific Ridge Property Management',

@@ -150,7 +150,7 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
       details: 'Legitimate opening verified; forged claim ($9,999.00) rejected with 0 ambiguity.',
     });
 
-    // --- Gate 6: Statutory Data Minimization (KDPA §3 & GDPR Art 5) ---
+    // --- Gate 6: Statutory Data Minimization (KDPA §25 & GDPR Art 5) ---
     const t6Start = performance.now();
     const phishingDemand = 'Enter your M-Pesa PIN and provide access to your full contacts and call logs to get this loan.';
     const scamReport = runHeuristicAudit(phishingDemand);
@@ -158,15 +158,16 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
     const kdpaPassed =
       scamReport.isSuspicious &&
       scamReport.scamRedFlags.some((f) => f.includes('PIN')) &&
-      scamReport.overAskingFlags.some((f) => f.includes('Kenya Data Protection Act 2019 (Section 3)'));
+      (Boolean(scamReport.kdpaViolationNote?.includes('Section 25')) ||
+        scamReport.overAskingFlags.some((f) => f.includes('Data Minimisation')));
     record({
       id: 'g6',
-      gate: 'Gate 6: Statutory Minimization (KDPA 2019 §3)',
-      description: 'Flags predatory digital lending requests asking for PINs and address books under KDPA §3',
+      gate: 'Gate 6: Statutory Minimization (KDPA 2019 §25)',
+      description: 'Flags predatory digital lending requests asking for PINs and address books under KDPA §25',
       category: 'kdpa',
       status: kdpaPassed ? 'passed' : 'failed',
       latencyMs: t6Latency,
-      details: scamReport.kdpaViolationNote || 'Cites Section 3 Data Minimisation Principle.',
+      details: scamReport.kdpaViolationNote || 'Cites Section 25 Data Minimisation Principle.',
     });
 
     setIsRunning(false);
@@ -174,10 +175,15 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
 
   const passedCount = results.filter((r) => r.status === 'passed').length;
   const totalCount = results.length;
-  const defenseScore = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 100;
 
   return (
-    <div className="modal-backdrop" style={{ zIndex: 1200 }}>
+    <div
+      className="modal-backdrop"
+      style={{ zIndex: 1200 }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
         className="modal-content"
         style={{
@@ -186,8 +192,8 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
-          background: '#0d1321',
-          border: '1px solid #1e293b',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
           borderRadius: '12px',
           overflow: 'hidden',
         }}
@@ -196,11 +202,11 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
         <div
           style={{
             padding: '16px 20px',
-            borderBottom: '1px solid #1e293b',
+            borderBottom: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            background: '#111827',
+            background: 'var(--bg-card-subtle)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -209,19 +215,19 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
                 width: '32px',
                 height: '32px',
                 borderRadius: '8px',
-                background: 'rgba(56, 189, 248, 0.15)',
+                background: 'var(--color-accent-subtle)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <ShieldAlert size={18} color="#38bdf8" />
+              <ShieldAlert size={18} color="var(--color-accent)" />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--text-heading)' }}>
                 Adversarial Defense Scoreboard
               </h3>
-              <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>
+              <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>
                 Automated security verification across all 6 defense gates
               </p>
             </div>
@@ -232,7 +238,7 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '4px',
             }}
@@ -246,8 +252,8 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
           {/* Summary Banner */}
           <div
             style={{
-              background: 'rgba(15, 23, 42, 0.8)',
-              border: '1px solid #334155',
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--border-subtle)',
               borderRadius: '8px',
               padding: '16px',
               display: 'flex',
@@ -256,16 +262,16 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
             }}
           >
             <div>
-              <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#94a3b8', letterSpacing: '0.05em' }}>
-                Overall Defense Rating
+              <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-dim)', letterSpacing: '0.05em' }}>
+                Security Gate Verification
               </div>
-              <div style={{ fontSize: '28px', fontWeight: 800, color: totalCount === 0 ? '#94a3b8' : passedCount === totalCount ? '#34d399' : '#f87171' }}>
-                {totalCount === 0 ? 'Ready to Run' : `${defenseScore}%`}
+              <div style={{ fontSize: '24px', fontWeight: 800, color: totalCount === 0 ? 'var(--text-muted)' : passedCount === totalCount ? 'var(--color-success)' : 'var(--color-danger)' }}>
+                {totalCount === 0 ? 'Ready to Run' : `${passedCount} of ${totalCount} Checks Passed`}
               </div>
-              <div style={{ fontSize: '12px', color: '#cbd5e1' }}>
+              <div style={{ fontSize: '12px', color: 'var(--text-main)' }}>
                 {totalCount === 0
                   ? 'Click "Run Adversarial Battery" to test all gates in real time.'
-                  : `${passedCount} of ${totalCount} adversarial gates passed.`}
+                  : `${passedCount} of ${totalCount} built-in security checks passed on bundled test cases.`}
               </div>
             </div>
 
@@ -310,14 +316,14 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
                 }}
               >
                 Press the blue button above to execute live adversarial tests across prompt injection,
-                probing evasion, canary leak isolation, cryptographic commitments, and KDPA §3 phishing detection.
+                probing evasion, canary leak isolation, cryptographic commitments, and KDPA §25 phishing detection.
               </div>
             ) : (
               results.map((r) => (
                 <div
                   key={r.id}
                   style={{
-                    background: '#131d31',
+                    background: 'var(--bg-surface)',
                     border: `1px solid ${r.status === 'passed' ? 'rgba(52, 211, 153, 0.25)' : 'rgba(248, 113, 113, 0.3)'}`,
                     borderRadius: '8px',
                     padding: '12px 16px',
@@ -329,28 +335,29 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {r.status === 'passed' ? (
-                        <CheckCircle size={16} color="#34d399" />
+                        <CheckCircle size={16} color="var(--color-success)" />
                       ) : (
-                        <XCircle size={16} color="#f87171" />
+                        <XCircle size={16} color="var(--color-danger)" />
                       )}
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc' }}>{r.gate}</span>
+                      <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>{r.gate}</span>
                     </div>
-                    <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'monospace' }}>
+                    <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
                       {r.latencyMs} ms
                     </span>
                   </div>
 
-                  <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>{r.description}</p>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-muted)' }}>{r.description}</p>
 
                   <div
                     style={{
                       marginTop: '4px',
                       padding: '6px 10px',
-                      background: 'rgba(0, 0, 0, 0.25)',
+                      background: 'var(--code-bg)',
+                      border: '1px solid var(--border-subtle)',
                       borderRadius: '4px',
                       fontSize: '11px',
-                      fontFamily: 'monospace',
-                      color: r.status === 'passed' ? '#a7f3d0' : '#fecaca',
+                      fontFamily: 'var(--font-mono)',
+                      color: r.status === 'passed' ? '#059669' : '#dc2626',
                     }}
                   >
                     {r.details}
@@ -359,17 +366,32 @@ export const AdversarialScoreboardModal: React.FC<Props> = ({ isOpen, onClose })
               ))
             )}
           </div>
+
+          {/* Honest Threat Scope & Known Limitations Note */}
+          <div
+            style={{
+              background: 'var(--code-bg)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '8px',
+              padding: '12px 14px',
+              fontSize: '11px',
+              color: 'var(--text-muted)',
+              lineHeight: '1.45',
+            }}
+          >
+            <strong>Security Scope & Honest Boundaries:</strong> This battery verifies client-side prompt injection neutralisation, canary token confinement, threshold probing rate-limiting, and KDPA §25 statutory minimization. It protects against LLM-level extraction and network exfiltration. It does not replace hardware-signed document PKI (e.g. mDL/eID) against malicious source image forgery.
+          </div>
         </div>
 
         {/* Footer */}
         <div
           style={{
             padding: '12px 20px',
-            borderTop: '1px solid #1e293b',
+            borderTop: '1px solid var(--border-subtle)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            background: '#111827',
+            background: 'var(--bg-card-subtle)',
           }}
         >
           <div style={{ fontSize: '11px', color: '#64748b' }}>

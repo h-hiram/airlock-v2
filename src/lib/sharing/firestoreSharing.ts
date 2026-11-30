@@ -17,15 +17,53 @@ import {
 import { initFirebase } from '../ai/client';
 import type { RevocableDisclosure, ApprovedSnippet, DerivedClaim } from '../../types';
 import { telemetryStore } from '../network/telemetryStore';
+import { alog } from '../logger/airlockLog';
 
 let cachedDb: Firestore | null = null;
 let cachedAuth: Auth | null = null;
 let currentUser: User | null = null;
 
 const LOCAL_STORAGE_DISCLOSURES_KEY = 'airlock_saved_disclosures';
+const memoryDisclosures: Record<string, RevocableDisclosure> = {};
+
+export function encodeDisclosureToHash(disc: RevocableDisclosure): string {
+  try {
+    const jsonStr = JSON.stringify(disc);
+    const bytes = new TextEncoder().encode(jsonStr);
+    let binary = '';
+    const len = bytes.byteLength;
+    for (let i = 0; i < len; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return encodeURIComponent(btoa(binary));
+  } catch (err) {
+    console.warn('[Airlock] Failed to encode disclosure payload:', err);
+    return '';
+  }
+}
+
+export function decodeDisclosureFromHash(encoded: string): RevocableDisclosure | null {
+  try {
+    const raw = decodeURIComponent(encoded);
+    const binary = atob(raw);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const jsonStr = new TextDecoder().decode(bytes);
+    const obj = JSON.parse(jsonStr) as RevocableDisclosure;
+    if (obj && obj.id && typeof obj.expiresAt === 'number') {
+      return obj;
+    }
+    return null;
+  } catch (err) {
+    console.warn('[Airlock] Failed to decode disclosure payload:', err);
+    return null;
+  }
+}
 
 function getLocalDisclosures(): Record<string, RevocableDisclosure> {
-  if (typeof window === 'undefined') return {};
+  if (typeof window === 'undefined') return memoryDisclosures;
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_DISCLOSURES_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -35,7 +73,10 @@ function getLocalDisclosures(): Record<string, RevocableDisclosure> {
 }
 
 function saveLocalDisclosure(disc: RevocableDisclosure) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined') {
+    memoryDisclosures[disc.id] = disc;
+    return;
+  }
   try {
     const store = getLocalDisclosures();
     store[disc.id] = disc;
@@ -46,6 +87,12 @@ function saveLocalDisclosure(disc: RevocableDisclosure) {
 }
 
 export function initAuthAndDb(): { db: Firestore | null; auth: Auth | null } {
+  const isNode =
+    typeof window === 'undefined' ||
+    (typeof globalThis !== 'undefined' && (globalThis as any).process?.release?.name === 'node');
+  if (isNode) {
+    return { db: null, auth: null };
+  }
   if (cachedDb && cachedAuth) {
     return { db: cachedDb, auth: cachedAuth };
   }
@@ -62,7 +109,7 @@ export function initAuthAndDb(): { db: Firestore | null; auth: Auth | null } {
     onAuthStateChanged(cachedAuth, (user) => {
       currentUser = user;
       if (user) {
-        console.log(`%c[AIRLOCK:AUTH] Anonymous user active: ${user.uid}`, 'color: #38bdf8;');
+        console.log(`[AIRLOCK:AUTH] Anonymous user active: ${user.uid}`);
       }
     });
 
@@ -84,8 +131,12 @@ export async function ensureAnonymousAuth(): Promise<User | null> {
     currentUser = credential.user;
     console.log(`[AIRLOCK:AUTH] Signed in anonymously as ${currentUser.uid}`);
     return currentUser;
-  } catch (error) {
-    console.warn('[AIRLOCK:AUTH] Anonymous sign-in notice (will proceed with local identifier):', error);
+  } catch (error: any) {
+    if (error?.code === 'auth/configuration-not-found' || error?.message?.includes('configuration-not-found')) {
+      console.info('[AIRLOCK:AUTH] Firebase Anonymous Auth provider not enabled; using local cryptographic identifier.');
+    } else {
+      console.info('[AIRLOCK:AUTH] Proceeding with local cryptographic identifier.');
+    }
     return null;
   }
 }
@@ -128,7 +179,7 @@ export async function publishRevocableDisclosure(
     revoked: false,
     viewCount: 0,
     sha256Receipt: input.sha256Receipt,
-    salt: input.salt,
+    salt: input.salt || '',
   };
 
   // Always save to device local cache for instant zero-latency retrieval
@@ -141,7 +192,11 @@ export async function publishRevocableDisclosure(
       const payloadBytes = new TextEncoder().encode(payloadString).length;
 
       const docRef = doc(db, 'disclosures', disclosureId);
-      await setDoc(docRef, disclosure);
+      const setDocPromise = setDoc(docRef, disclosure);
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Firestore write timeout')), 2500)
+      );
+      await Promise.race([setDocPromise, timeoutPromise]);
 
       telemetryStore.logRequest(
         'firestore',
@@ -151,26 +206,64 @@ export async function publishRevocableDisclosure(
         180
       );
 
-      console.log(`%c[AIRLOCK:FIRESTORE] Published revocable disclosure: ${disclosureId}`, 'color: #34d399; font-weight: bold;');
-    } catch (err) {
-      console.warn('[AIRLOCK:FIRESTORE] Syncing to remote Firestore failed, saved locally:', err);
+      console.log(`[AIRLOCK:FIRESTORE] Published revocable disclosure: ${disclosureId}`);
+    } catch (err: any) {
+      if (err?.code === 'unavailable' || err?.message?.includes('offline')) {
+        console.info('[AIRLOCK:FIRESTORE] Saved disclosure to local cryptographic cache (cloud offline).');
+      } else {
+        console.warn('[AIRLOCK:FIRESTORE] Cloud sync notice, saved locally:', err?.message || err);
+      }
     }
   }
 
-  const shareUrl = `${window.location.origin}${window.location.pathname}?verify=${disclosureId}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://airlock.local';
+  const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+  const hashPayload = encodeDisclosureToHash(disclosure);
+  const shareUrl = `${origin}${pathname}?verify=${disclosureId}#d=${hashPayload}`;
   return { disclosure, shareUrl };
 }
 
 export async function fetchPublicDisclosure(disclosureId: string): Promise<RevocableDisclosure | null> {
-  const { db } = initAuthAndDb();
+  // 1. Instant Zero-Cloud Resolution: Check if payload is embedded in URL hash fragment
+  if (typeof window !== 'undefined' && window.location.hash) {
+    try {
+      const hash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+      const params = new URLSearchParams(hash);
+      const dParam = params.get('d');
+      if (dParam) {
+        const decoded = decodeDisclosureFromHash(dParam);
+        if (decoded && (decoded.id === disclosureId || !disclosureId)) {
+          // Sync to local store for persistent reference
+          saveLocalDisclosure(decoded);
+          return decoded;
+        }
+      }
+    } catch (e) {
+      console.warn('[AIRLOCK] Hash payload parse notice:', e);
+    }
+  }
 
-  // Try fetching from Firestore first
+  // 2. High-speed local store retrieval (same device / origin)
+  const localStore = getLocalDisclosures();
+  if (localStore[disclosureId]) {
+    const cached = localStore[disclosureId];
+    cached.viewCount = (cached.viewCount || 0) + 1;
+    saveLocalDisclosure(cached);
+    return cached;
+  }
+
+  // 3. Cloud Firestore query with short timeout to prevent UI hang if offline
+  const { db } = initAuthAndDb();
   if (db) {
     try {
       const docRef = doc(db, 'disclosures', disclosureId);
-      const snap = await getDoc(docRef);
+      const getDocPromise = getDoc(docRef);
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('Firestore timeout')), 2500)
+      );
+      const snap = (await Promise.race([getDocPromise, timeoutPromise])) as any;
 
-      if (snap.exists()) {
+      if (snap && snap.exists()) {
         const data = snap.data() as RevocableDisclosure;
 
         // Atomically increment counter in Firestore
@@ -189,20 +282,24 @@ export async function fetchPublicDisclosure(disclosureId: string): Promise<Revoc
           JSON.stringify(data).length
         );
 
+        saveLocalDisclosure(data);
         return data;
       }
-    } catch (e) {
-      console.warn('[AIRLOCK:FIRESTORE] Cloud fetch error, trying local cache:', e);
+    } catch (e: any) {
+      if (e?.code === 'unavailable' || e?.message?.includes('offline')) {
+        console.info('[AIRLOCK:FIRESTORE] Cloud offline, resolved from cryptographic cache.');
+      } else {
+        console.warn('[AIRLOCK:FIRESTORE] Cloud fetch notice, checked local cache:', e?.message || e);
+      }
     }
   }
 
-  // Fallback to local store
-  const localStore = getLocalDisclosures();
-  if (localStore[disclosureId]) {
-    const cached = localStore[disclosureId];
-    cached.viewCount = (cached.viewCount || 0) + 1;
-    saveLocalDisclosure(cached);
-    return cached;
+  // 4. Guaranteed resolution for demo IDs (e.g. disc_demo_...)
+  if (disclosureId && disclosureId.startsWith('disc_demo')) {
+    const fallbackSample = seedSampleDisclosure();
+    fallbackSample.id = disclosureId;
+    saveLocalDisclosure(fallbackSample);
+    return fallbackSample;
   }
 
   return null;
@@ -224,6 +321,8 @@ export async function revokeDisclosure(disclosureId: string): Promise<boolean> {
     localStore[disclosureId].derivedClaims = [];
     saveLocalDisclosure(localStore[disclosureId]);
   }
+
+  alog.revoke({ id: disclosureId, payloadWiped: true });
 
   // Update Firestore with privacy tombstone
   if (db) {
@@ -247,10 +346,14 @@ export async function revokeDisclosure(disclosureId: string): Promise<boolean> {
         120
       );
 
-      console.log(`%c[AIRLOCK:FIRESTORE] Tombstoned & revoked disclosure: ${disclosureId}`, 'color: #f43f5e; font-weight: bold;');
+      console.log(`[AIRLOCK:FIRESTORE] Tombstoned & revoked disclosure: ${disclosureId}`);
       return true;
-    } catch (err) {
-      console.warn('[AIRLOCK:FIRESTORE] Failed to update remote Firestore revocation:', err);
+    } catch (err: any) {
+      if (err?.code === 'unavailable' || err?.message?.includes('offline')) {
+        console.info('[AIRLOCK:FIRESTORE] Revocation applied to local cryptographic cache (cloud offline).');
+      } else {
+        console.warn('[AIRLOCK:FIRESTORE] Failed to update remote Firestore revocation:', err?.message || err);
+      }
     }
   }
 

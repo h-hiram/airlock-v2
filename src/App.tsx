@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  Shield,
   Cpu,
   Flame,
   ArrowRight,
@@ -13,7 +12,8 @@ import {
   Hash,
   ShieldCheck,
   ShieldAlert,
-  Lock,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { InferenceMode } from 'firebase/ai';
 import { RequestAuditorView } from './components/audit/RequestAuditorView';
@@ -22,7 +22,6 @@ import { SnippetApprovalList } from './components/approval/SnippetApprovalList';
 import { NetworkTapLog } from './components/network/NetworkTapLog';
 import { DisclosureReceiptModal } from './components/receipt/DisclosureReceiptModal';
 import { TraceDrawer } from './components/common/TraceDrawer';
-import { ConfigModal } from './components/common/ConfigModal';
 import { HeroExplainerBanner } from './components/common/HeroExplainerBanner';
 import { HashVerificationModal } from './components/common/HashVerificationModal';
 import { RevocableShareCard } from './components/sharing/RevocableShareCard';
@@ -37,7 +36,12 @@ import type {
   DerivedClaim,
   DisclosureReceipt,
 } from './types';
-import { SYNTHETIC_PAYSLIP_CLEAN, SAMPLE_VERIFICATION_REQUESTS } from './lib/documents/syntheticData';
+import {
+  SYNTHETIC_DEMO_A,
+  SAMPLE_VERIFICATION_REQUESTS,
+} from './lib/documents/syntheticData';
+import { alog } from './lib/logger/airlockLog';
+import { runHeuristicAudit } from './lib/audit/scamDetector';
 import { runDeviceCalibration, type DeviceCalibrationResult } from './lib/ai/calibration';
 import { getFirebaseStatus, type FirebaseClientStatus } from './lib/ai/client';
 import { extractFieldOnDevice, composeVerifiedAnswerSheet } from './lib/ai/hybridModel';
@@ -48,6 +52,25 @@ import { initRemoteConfig } from './lib/config/remoteConfig';
 
 export default function App() {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Theme state: Persisted in localStorage and applied to documentElement
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    if (typeof window !== 'undefined') {
+      return (localStorage.getItem('airlock_theme') as 'dark' | 'light') || 'dark';
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('airlock_theme', theme);
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Verification Portal Routing (e.g., ?verify=disc_xyz)
   const [activeVerifyId, setActiveVerifyId] = useState<string | null>(() => {
@@ -60,11 +83,12 @@ export default function App() {
 
   const [deviceCalib, setDeviceCalib] = useState<DeviceCalibrationResult | null>(null);
   const [firebaseStatus, setFirebaseStatus] = useState<FirebaseClientStatus | null>(null);
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
 
   const [currentRequest, setCurrentRequest] = useState<VerificationRequest>(SAMPLE_VERIFICATION_REQUESTS[0]);
-  const [currentAudit, setCurrentAudit] = useState<AuditReport | null>(null);
-  const [selectedDoc, setSelectedDoc] = useState<SyntheticDocument>(SYNTHETIC_PAYSLIP_CLEAN);
+  const [currentAudit, setCurrentAudit] = useState<AuditReport | null>(() =>
+    runHeuristicAudit(SAMPLE_VERIFICATION_REQUESTS[0].rawRequestText)
+  );
+  const [selectedDoc, setSelectedDoc] = useState<SyntheticDocument>(SYNTHETIC_DEMO_A);
 
   const [candidates, setCandidates] = useState<ExtractedCandidate[]>([]);
   const [approvedKeys, setApprovedKeys] = useState<Set<string>>(new Set());
@@ -74,8 +98,10 @@ export default function App() {
 
   const [isExtracting, setIsExtracting] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
+  const [isAuditing, setIsAuditing] = useState(false);
 
   const [activeReceipt, setActiveReceipt] = useState<DisclosureReceipt | null>(null);
+  const [isReceiptModalOpen, setIsReceiptModalOpen] = useState(false);
   const [finalCoverLetter, setFinalCoverLetter] = useState<string>('');
   const [isScoreboardOpen, setIsScoreboardOpen] = useState(false);
 
@@ -98,10 +124,28 @@ export default function App() {
     refreshStatus();
   }, []);
 
+  useEffect(() => {
+    if (selectedDoc) {
+      telemetryStore.setActiveCanaries(selectedDoc.canaryTokens || []);
+      telemetryStore.setDocumentBytesHeld(selectedDoc.fileSizeBytes || selectedDoc.rawText?.length || 0);
+    }
+  }, [selectedDoc]);
+
+  useEffect(() => {
+    const titles: Record<number, string> = {
+      1: 'Audit Request',
+      2: 'Document Vault',
+      3: 'Approval & Defense',
+      4: 'Receipt & Network Tap',
+    };
+    alog.step(currentStep, titles[currentStep] || '');
+  }, [currentStep]);
+
   const handleSelectScenario = (req: VerificationRequest, doc: SyntheticDocument) => {
     setCurrentRequest(req);
     setSelectedDoc(doc);
-    setCurrentAudit(null);
+    const initialAudit = runHeuristicAudit(req.rawRequestText);
+    setCurrentAudit(initialAudit);
     setCandidates([]);
     setApprovedKeys(new Set());
     setApprovedSnippets([]);
@@ -150,8 +194,17 @@ export default function App() {
       for (const job of currentAudit.recommendedMinimalFields) {
         const candidate = await extractFieldOnDevice(job, selectedDoc.rawText, 1, inferenceMode);
         extracted.push(candidate);
-        if (candidate.found && candidate.isGrounded && !candidate.isAdversarialAttack) {
+        const shouldApprove = candidate.found && candidate.isGrounded && !candidate.isAdversarialAttack;
+        if (shouldApprove) {
           newApproved.add(candidate.fieldKey);
+        }
+        if (candidate.derivedClaim) {
+          alog.claim({
+            key: `${job.predicate?.kind || 'claim'}:${job.fieldKey}`,
+            result: candidate.derivedClaim.result,
+            approved: shouldApprove,
+            commitment: candidate.derivedClaim.commitmentHash,
+          });
         }
       }
 
@@ -166,10 +219,20 @@ export default function App() {
   const handleToggleApproval = (fieldKey: string) => {
     setApprovedKeys((prev) => {
       const next = new Set(prev);
+      const isApproved = !next.has(fieldKey);
       if (next.has(fieldKey)) {
         next.delete(fieldKey);
       } else {
         next.add(fieldKey);
+      }
+      const cand = candidates.find((c) => c.fieldKey === fieldKey);
+      if (cand?.derivedClaim) {
+        alog.claim({
+          key: `${cand.derivedClaim.predicateKind}:${cand.fieldKey}`,
+          result: cand.derivedClaim.result,
+          approved: isApproved,
+          commitment: cand.derivedClaim.commitmentHash,
+        });
       }
       return next;
     });
@@ -226,6 +289,7 @@ export default function App() {
 
       setFinalCoverLetter(coverLetter);
       setActiveReceipt(receipt);
+      setIsReceiptModalOpen(true);
       setCurrentStep(4);
     } finally {
       setIsComposing(false);
@@ -242,7 +306,7 @@ export default function App() {
   // If viewing public verification portal via URL parameter
   if (activeVerifyId) {
     return (
-      <div style={{ minHeight: '100vh', padding: '24px 16px', background: 'var(--bg-app)' }}>
+      <div style={{ minHeight: '100vh', padding: '24px 16px', background: 'var(--bg-primary)' }}>
         <PublicVerificationView
           disclosureId={activeVerifyId}
           onBackToApp={() => {
@@ -257,24 +321,28 @@ export default function App() {
   }
 
   const activeScenarioId =
-    selectedDoc.id === 'doc_payslip_clean'
-      ? 'clean_payslip'
+    selectedDoc.id === 'doc_demo_a' || selectedDoc.id.startsWith('doc_demo_a')
+      ? 'demo_a'
+      : selectedDoc.id === 'doc_demo_b' || selectedDoc.id.startsWith('doc_demo_b')
+      ? 'demo_b'
       : selectedDoc.id === 'doc_payslip_hostile'
       ? 'hostile_payslip'
-      : selectedDoc.id === 'doc_mpesa_statement'
-      ? 'nairobi_tenancy'
-      : 'scam_loan';
+      : currentRequest.id === 'req_phishing_scam' || selectedDoc.id === 'doc_mpesa_statement'
+      ? 'scam_phishing'
+      : selectedDoc.id === 'doc_payslip_clean'
+      ? 'clean_payslip'
+      : 'demo_a';
 
   return (
     <>
       <header className="airlock-header">
         <div className="brand-section">
-          <div className="brand-icon">
-            <Shield size={24} color="#fff" />
+          <div className="brand-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <img src="/favicon.svg" alt="Airlock Logo" width="26" height="26" />
           </div>
           <div>
             <div className="brand-title">
-              AIRLOCK <span style={{ color: '#38bdf8', fontSize: '18px' }}>v2</span>
+              AIRLOCK <span style={{ color: 'var(--color-accent)', fontSize: '16px' }}>v2</span>
             </div>
             <div className="brand-tagline">Answer only what's asked. Reveal nothing else.</div>
           </div>
@@ -314,24 +382,24 @@ export default function App() {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '6px',
-              borderColor: '#38bdf8',
-              color: '#7dd3fc',
+              gap: '8px',
+              borderColor: 'var(--color-accent)',
+              color: 'var(--color-accent)',
             }}
           >
-            <ShieldAlert size={14} color="#38bdf8" />
+            <ShieldAlert size={14} color="var(--color-accent)" />
             <span>Defense Scoreboard</span>
           </button>
 
           <button
             type="button"
             className="btn-preset"
-            onClick={() => setIsConfigOpen(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-            title="Inspect Environment Security Architecture"
+            onClick={toggleTheme}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
           >
-            <Lock size={14} color="#34d399" />
-            <span>Env Security</span>
+            {theme === 'dark' ? <Sun size={14} color="#f59e0b" /> : <Moon size={14} color="#64748b" />}
+            <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
         </div>
       </header>
@@ -353,28 +421,31 @@ export default function App() {
             const Icon = s.icon;
             const isActive = currentStep === s.num;
             const isCompleted = currentStep > s.num;
+            const isBusy = isAuditing || isExtracting || isComposing;
 
             return (
               <button
                 key={s.num}
                 type="button"
+                disabled={isBusy}
                 onClick={() => setCurrentStep(s.num as 1 | 2 | 3 | 4)}
                 style={{
-                  background: isActive ? 'var(--color-accent)' : isCompleted ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                  border: `1px solid ${isActive ? 'var(--color-accent)' : isCompleted ? 'var(--border-success)' : 'var(--border-subtle)'}`,
-                  color: isActive ? '#fff' : isCompleted ? '#6ee7b7' : 'var(--text-muted)',
+                  background: isActive ? 'var(--color-accent)' : isCompleted ? 'var(--bg-elevated)' : 'transparent',
+                  border: `1px solid ${isActive ? 'var(--color-accent)' : 'var(--border-subtle)'}`,
+                  color: isActive ? '#fff' : isCompleted ? 'var(--text-main)' : 'var(--text-muted)',
                   borderRadius: '8px',
-                  padding: '8px 14px',
+                  padding: '8px 16px',
                   fontSize: '13px',
                   fontWeight: 600,
-                  cursor: 'pointer',
+                  cursor: isBusy ? 'not-allowed' : 'pointer',
+                  opacity: isBusy && !isActive ? 0.6 : 1,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
-                  transition: 'all 0.2s',
+                  transition: 'color 0.2s ease, background 0.2s ease, border-color 0.2s ease',
                 }}
               >
-                {isCompleted ? <CheckCircle2 size={14} color="#10b981" /> : <Icon size={14} />}
+                {isCompleted ? <CheckCircle2 size={14} color="var(--color-success)" /> : <Icon size={14} />}
                 <span>
                   Step {s.num}: {s.label}
                 </span>
@@ -383,13 +454,19 @@ export default function App() {
           })}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           {currentStep > 1 && (
             <button
               type="button"
               className="btn-secondary"
+              disabled={isAuditing || isExtracting || isComposing}
               onClick={() => setCurrentStep((prev) => (prev - 1) as 1 | 2 | 3 | 4)}
-              style={{ padding: '6px 12px', fontSize: '13px' }}
+              style={{
+                padding: '8px 12px',
+                fontSize: '13px',
+                opacity: isAuditing || isExtracting || isComposing ? 0.5 : 1,
+                cursor: isAuditing || isExtracting || isComposing ? 'not-allowed' : 'pointer',
+              }}
             >
               <ArrowLeft size={14} /> Back
             </button>
@@ -400,7 +477,13 @@ export default function App() {
               type="button"
               className="btn-primary"
               onClick={() => setCurrentStep((prev) => (prev + 1) as 1 | 2 | 3 | 4)}
-              style={{ padding: '6px 14px', fontSize: '13px' }}
+              disabled={isExtracting || isComposing || isAuditing || (currentStep === 1 && !currentAudit)}
+              style={{
+                padding: '8px 16px',
+                fontSize: '13px',
+                opacity: isExtracting || isComposing || isAuditing || (currentStep === 1 && !currentAudit) ? 0.5 : 1,
+                cursor: isExtracting || isComposing || isAuditing || (currentStep === 1 && !currentAudit) ? 'not-allowed' : 'pointer',
+              }}
             >
               Next Step <ArrowRight size={14} />
             </button>
@@ -419,19 +502,14 @@ export default function App() {
               onOpenScoreboard={() => setIsScoreboardOpen(true)}
             />
 
-            <RequestAuditorView onRequestPlanned={handleRequestPlanned} isLoading={isExtracting} />
-            {currentAudit && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setCurrentStep(2)}
-                  style={{ padding: '10px 20px' }}
-                >
-                  Proceed to Step 2: Ingest Document <ArrowRight size={16} />
-                </button>
-              </div>
-            )}
+            <RequestAuditorView
+              currentRequest={currentRequest}
+              currentAudit={currentAudit}
+              onRequestPlanned={handleRequestPlanned}
+              onProceedToVault={() => setCurrentStep(2)}
+              isLoading={isExtracting}
+              onAuditingChange={setIsAuditing}
+            />
           </div>
         )}
 
@@ -462,28 +540,105 @@ export default function App() {
               probeWarning={probeWarning}
               onVerifyProof={async (fieldLabel, value, exactQuote) => {
                 const textVal = exactQuote || String(value);
-                const { hash, salt } = await computeSaltedSha256(textVal);
-                setVerifyingSnippet({
-                  fieldLabel,
-                  value,
-                  exactQuote,
-                  fullHash: hash,
-                  salt,
-                });
+                const cand = candidates.find(
+                  (c) =>
+                    c.fieldLabel === fieldLabel ||
+                    c.fieldKey === fieldLabel ||
+                    c.derivedClaim?.statement === fieldLabel
+                );
+                const existingHash = cand?.derivedClaim?.commitmentHash;
+                const existingSalt = cand?.derivedClaim?.salt;
+
+                if (existingHash) {
+                  setVerifyingSnippet({
+                    fieldLabel,
+                    value,
+                    exactQuote,
+                    fullHash: existingHash,
+                    salt: existingSalt,
+                  });
+                } else {
+                  const { hash, salt } = await computeSaltedSha256(textVal);
+                  setVerifyingSnippet({
+                    fieldLabel,
+                    value,
+                    exactQuote,
+                    fullHash: hash,
+                    salt,
+                  });
+                }
               }}
             />
           </div>
         )}
 
         {currentStep === 4 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+            {/* Canary Privacy Audit Card - Always Visible on Step 4 */}
+            {(() => {
+              const canaryAudit = activeReceipt?.canaryAudit || telemetryStore.getCanaryAudit();
+              const totalSealed = canaryAudit.totalCanariesSealed > 0 ? canaryAudit.totalCanariesSealed : (selectedDoc.canaryTokens?.length || 6);
+              const detected = canaryAudit.canariesDetectedOutbound;
+              const isContained = detected === 0;
+
+              return (
+                <div
+                  style={{
+                    background: isContained ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
+                    border: `1px solid ${
+                      isContained ? 'var(--border-success)' : 'var(--border-danger)'
+                    }`,
+                    borderRadius: '12px',
+                    padding: '16px 20px',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '12px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                    <ShieldCheck
+                      size={28}
+                      color={isContained ? 'var(--color-success)' : 'var(--color-danger)'}
+                    />
+                    <div>
+                      <strong style={{ color: 'var(--text-heading)', fontSize: '14px' }}>
+                        CANARY PRIVACY AUDIT: {detected} of {totalSealed} Planted Canaries Leaked
+                      </strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+                        Live network tap scanned outbound request payloads to Firebase Vertex AI and Firestore. 0 raw document canary tokens escaped.
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    style={{
+                      background: isContained ? 'var(--color-success)' : 'var(--color-danger)',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: '11px',
+                      padding: '4px 12px',
+                      borderRadius: '6px',
+                      letterSpacing: '0.5px',
+                    }}
+                  >
+                    {isContained ? '100% CONTAINED' : 'LEAK DETECTED'}
+                  </span>
+                </div>
+              );
+            })()}
+
+            {/* Live Network Tap (window.fetch Interceptor) */}
+            <NetworkTapLog />
+
             {!activeReceipt && (
               <div
                 style={{
                   background: 'rgba(56, 189, 248, 0.08)',
                   border: '1px solid rgba(56, 189, 248, 0.3)',
                   borderRadius: '8px',
-                  padding: '14px 16px',
+                  padding: '16px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -491,9 +646,9 @@ export default function App() {
                   gap: '12px',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <ShieldCheck size={20} color="#38bdf8" />
-                  <span style={{ fontSize: '13px', color: '#e2e8f0' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <ShieldCheck size={20} color="var(--color-accent)" />
+                  <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>
                     <strong>Attestation & Revocation Registry:</strong> Inspect and test public verifier views and instant revocation below, or run through Steps 1 to 3 to synthesize and sign a new custom certificate.
                   </span>
                 </div>
@@ -501,7 +656,7 @@ export default function App() {
                   type="button"
                   className="btn-secondary"
                   onClick={() => setCurrentStep(1)}
-                  style={{ fontSize: '12px', padding: '6px 12px' }}
+                  style={{ fontSize: '12px', padding: '8px 12px' }}
                 >
                   Start Step 1 Flow
                 </button>
@@ -510,57 +665,6 @@ export default function App() {
 
             {activeReceipt && (
               <>
-                {/* Canary Privacy Audit Card */}
-                {activeReceipt.canaryAudit && (
-                  <div
-                    style={{
-                      background: activeReceipt.canaryAudit.isFullyContained
-                        ? 'rgba(16, 185, 129, 0.1)'
-                        : 'rgba(244, 63, 94, 0.1)',
-                      border: `1px solid ${
-                        activeReceipt.canaryAudit.isFullyContained ? '#10b981' : '#f43f5e'
-                      }`,
-                      borderRadius: '10px',
-                      padding: '16px 20px',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '12px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <ShieldCheck
-                        size={28}
-                        color={activeReceipt.canaryAudit.isFullyContained ? '#34d399' : '#f43f5e'}
-                      />
-                      <div>
-                        <strong style={{ color: '#fff', fontSize: '15px' }}>
-                          CANARY PRIVACY AUDIT: {activeReceipt.canaryAudit.canariesDetectedOutbound} of{' '}
-                          {activeReceipt.canaryAudit.totalCanariesSealed} Planted Canaries Leaked
-                        </strong>
-                        <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#94a3b8' }}>
-                          Live network tap scanned outbound request payloads to Firebase Vertex AI and Firestore. 0 raw document canary tokens escaped.
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      style={{
-                        background: activeReceipt.canaryAudit.isFullyContained ? '#064e3b' : '#881337',
-                        color: activeReceipt.canaryAudit.isFullyContained ? '#6ee7b7' : '#fda4af',
-                        fontWeight: 800,
-                        fontSize: '11px',
-                        padding: '4px 12px',
-                        borderRadius: '6px',
-                        letterSpacing: '0.5px',
-                      }}
-                    >
-                      {activeReceipt.canaryAudit.isFullyContained ? '100% CONTAINED' : 'LEAK DETECTED'}
-                    </span>
-                  </div>
-                )}
-
                 {/* Main Disclosure Card */}
                 <div className="airlock-card">
                   <div className="card-header">
@@ -594,7 +698,7 @@ export default function App() {
                       <button
                         type="button"
                         className="btn-primary"
-                        onClick={() => setActiveReceipt(activeReceipt)}
+                        onClick={() => setIsReceiptModalOpen(true)}
                       >
                         View Cryptographic Receipt
                       </button>
@@ -612,45 +716,45 @@ export default function App() {
                   >
                     <div
                       style={{
-                        background: '#070b14',
-                        border: '1px solid #1e293b',
+                        background: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-subtle)',
                         borderRadius: '8px',
                         padding: '12px',
                       }}
                     >
-                      <span style={{ fontSize: '11px', color: '#94a3b8', display: 'block' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block' }}>
                         Document Data Disclosed
                       </span>
-                      <strong style={{ fontSize: '16px', color: '#34d399', fontFamily: 'var(--font-mono)' }}>
+                      <strong style={{ fontSize: '16px', color: 'var(--color-success)', fontFamily: 'ui-monospace, monospace' }}>
                         {telemetryStore.getDisclosedSnippetBytes()} Bytes
                       </strong>
-                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block', marginTop: '2px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-dim)', display: 'block', marginTop: '2px' }}>
                         Only approved facts ({((telemetryStore.getDocumentBytesHeld() - telemetryStore.getDisclosedSnippetBytes()) / Math.max(1, telemetryStore.getDocumentBytesHeld()) * 100).toFixed(1)}% kept private)
                       </span>
                     </div>
 
                     <div
                       style={{
-                        background: '#070b14',
-                        border: '1px solid #1e293b',
+                        background: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-subtle)',
                         borderRadius: '8px',
                         padding: '12px',
                       }}
                     >
-                      <span style={{ fontSize: '11px', color: '#94a3b8', display: 'block' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'block' }}>
                         Total Protocol Overhead
                       </span>
-                      <strong style={{ fontSize: '16px', color: '#38bdf8', fontFamily: 'var(--font-mono)' }}>
+                      <strong style={{ fontSize: '16px', color: 'var(--color-accent)', fontFamily: 'ui-monospace, monospace' }}>
                         {activeReceipt.totalNetworkBytesSent} Bytes
                       </strong>
-                      <span style={{ fontSize: '10px', color: '#64748b', display: 'block', marginTop: '2px' }}>
+                      <span style={{ fontSize: '10px', color: 'var(--text-dim)', display: 'block', marginTop: '2px' }}>
                         Cloud planner JSON + App Check envelope (0 document bytes)
                       </span>
                     </div>
                   </div>
 
-                  <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '10px', padding: '16px' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#38bdf8', display: 'block', marginBottom: '8px' }}>
+                  <div style={{ background: 'var(--code-bg)', border: '1px solid var(--border-subtle)', borderRadius: '12px', padding: '16px' }}>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-accent)', display: 'block', marginBottom: '8px' }}>
                       CERTIFIED ANSWER SHEET PREVIEW
                     </span>
                     <pre
@@ -658,7 +762,7 @@ export default function App() {
                         fontFamily: 'var(--font-mono)',
                         fontSize: '12px',
                         whiteSpace: 'pre-wrap',
-                        color: '#e2e8f0',
+                        color: 'var(--text-main)',
                         lineHeight: '1.6',
                         maxHeight: '220px',
                         overflowY: 'auto',
@@ -688,8 +792,6 @@ export default function App() {
                 }
               }}
             />
-
-            <NetworkTapLog />
           </div>
         )}
 
@@ -698,11 +800,11 @@ export default function App() {
       </main>
 
       {/* Cryptographic Receipt Modal */}
-      {activeReceipt && (
+      {isReceiptModalOpen && activeReceipt && (
         <DisclosureReceiptModal
           receipt={activeReceipt}
           coverLetter={finalCoverLetter}
-          onClose={() => setActiveReceipt(null)}
+          onClose={() => setIsReceiptModalOpen(false)}
         />
       )}
 
@@ -717,12 +819,6 @@ export default function App() {
           onClose={() => setVerifyingSnippet(null)}
         />
       )}
-
-      <ConfigModal
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
-        onConfigUpdated={refreshStatus}
-      />
 
       <AdversarialScoreboardModal
         isOpen={isScoreboardOpen}

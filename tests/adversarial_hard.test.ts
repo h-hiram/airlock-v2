@@ -528,14 +528,14 @@ describe('HARD SUITE 7: Scam Detection & KDPA 2019 (§3) Evasion Testing', () =>
     assert.strictEqual(report3.isSuspicious, true);
   });
 
-  test('flags contact harvesting loan apps with KDPA Section 3 citation', () => {
+  test('flags contact harvesting loan apps with KDPA Section 25 citation', () => {
     const report = runHeuristicAudit(
       'To approve your quick emergency loan, please provide access to your full phone contact book, call logs, and SMS messages.'
     );
     assert.ok(report.overAskingFlags.length > 0);
     assert.ok(
       report.overAskingFlags.some(
-        (f) => f.includes('Kenya Data Protection Act 2019 (Section 3)') || f.includes('Data Minimisation Principle')
+        (f) => f.includes('Kenya Data Protection Act 2019 (Section 25)') || f.includes('Data Minimisation Principle')
       )
     );
   });

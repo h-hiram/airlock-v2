@@ -23,8 +23,8 @@ export const TraceDrawer: React.FC = () => {
   return (
     <div
       style={{
-        background: '#090a0f',
-        border: '1px solid #1f2430',
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border-subtle)',
         borderRadius: '12px',
         padding: '16px',
         display: 'flex',
@@ -34,12 +34,12 @@ export const TraceDrawer: React.FC = () => {
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Terminal size={16} color="#38bdf8" />
-          <h4 style={{ fontSize: '13px', fontWeight: 600, color: '#f1f5f9', letterSpacing: '0.3px' }}>
+          <Terminal size={16} color="var(--color-accent)" />
+          <h4 style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)', letterSpacing: '0.3px' }}>
             Live Model Execution Trace & Prompt Inspector
           </h4>
         </div>
-        <span style={{ fontSize: '11px', color: '#64748b', fontFamily: 'var(--font-mono)' }}>
+        <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
           {traces.length} {traces.length === 1 ? 'Invocation' : 'Invocations'} Recorded
         </span>
       </div>
@@ -54,8 +54,8 @@ export const TraceDrawer: React.FC = () => {
             <div
               key={trace.id}
               style={{
-                background: '#11131a',
-                border: '1px solid #232838',
+                background: 'var(--bg-surface)',
+                border: '1px solid var(--border-subtle)',
                 borderRadius: '8px',
                 padding: '10px 14px',
                 display: 'flex',
@@ -74,8 +74,8 @@ export const TraceDrawer: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {isExpanded ? <ChevronDown size={14} color="#94a3b8" /> : <ChevronRight size={14} color="#94a3b8" />}
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#fff' }}>{trace.stepName}</span>
+                  {isExpanded ? <ChevronDown size={14} color="var(--text-muted)" /> : <ChevronRight size={14} color="var(--text-muted)" />}
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-heading)' }}>{trace.stepName}</span>
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -85,7 +85,7 @@ export const TraceDrawer: React.FC = () => {
                       fontSize: '11px',
                       padding: '2px 8px',
                       background: isCloud ? 'rgba(59, 130, 246, 0.15)' : isNano ? 'rgba(16, 185, 129, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                      color: isCloud ? '#93c5fd' : isNano ? '#6ee7b7' : '#cbd5e1',
+                      color: isCloud ? 'var(--color-accent)' : isNano ? 'var(--color-success)' : 'var(--text-main)',
                       border: 'none',
                     }}
                   >
@@ -93,7 +93,7 @@ export const TraceDrawer: React.FC = () => {
                     {trace.modelIdentifier}
                   </span>
 
-                  <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
                     <Zap size={10} style={{ display: 'inline', marginRight: '2px' }} />
                     {trace.latencyMs}ms
                   </span>
@@ -118,13 +118,14 @@ export const TraceDrawer: React.FC = () => {
                     </span>
                     <pre
                       style={{
-                        background: '#090a0d',
+                        background: 'var(--code-bg)',
+                        border: '1px solid var(--border-subtle)',
                         padding: '8px 10px',
                         borderRadius: '6px',
                         fontSize: '11px',
                         fontFamily: 'var(--font-mono)',
                         whiteSpace: 'pre-wrap',
-                        color: '#94a3b8',
+                        color: 'var(--text-main)',
                         marginTop: '3px',
                         maxHeight: '120px',
                         overflowY: 'auto',
@@ -135,18 +136,19 @@ export const TraceDrawer: React.FC = () => {
                   </div>
 
                   <div>
-                    <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 600 }}>
+                    <span style={{ fontSize: '11px', color: 'var(--text-dim)', textTransform: 'uppercase', fontWeight: 600 }}>
                       Raw Model Response:
                     </span>
                     <pre
                       style={{
-                        background: '#090a0d',
+                        background: 'var(--code-bg)',
+                        border: '1px solid var(--border-subtle)',
                         padding: '8px 10px',
                         borderRadius: '6px',
                         fontSize: '11px',
                         fontFamily: 'var(--font-mono)',
                         whiteSpace: 'pre-wrap',
-                        color: isNano ? '#6ee7b7' : isCloud ? '#93c5fd' : '#f1f5f9',
+                        color: isNano ? 'var(--color-success)' : isCloud ? 'var(--color-accent)' : 'var(--text-main)',
                         marginTop: '3px',
                         maxHeight: '140px',
                         overflowY: 'auto',

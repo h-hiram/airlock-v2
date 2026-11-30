@@ -18,7 +18,7 @@ const RULES: HeuristicRule[] = [
     pattern: /\b(phone\s+contacts|contact\s+book|call\s+logs|sms\s+inbox|access\s+contacts)\b/i,
     category: 'over_asking',
     warning: 'DATA HARVESTING DETECTED: Loan apps demanding contact books or call logs violate the statutory Data Minimisation Principle. Qualification requires only income proof.',
-    statutoryReference: 'Kenya Data Protection Act 2019 (Section 3) & GDPR Art. 5(1)(c): Data Minimisation Principle',
+    statutoryReference: 'Kenya Data Protection Act 2019 (Section 25) & GDPR Art. 5(1)(c): Data Minimisation Principle',
   },
   {
     pattern: /\b(online\s+banking\s+login|bank\s+password|routing\s+credentials)\b/i,
@@ -32,10 +32,10 @@ const RULES: HeuristicRule[] = [
     statutoryReference: 'Kenya Data Protection Act 2019 / International Identity Privacy Guidelines',
   },
   {
-    pattern: /\b(full\s+(90|60|180|all)\s+day|all\s+transactions|complete\s+bank\s+statement|entire\s+statement|6-?months?\s+m-?pesa\s+statement)\b/i,
+    pattern: /\b(full\s+(?:90|60|180|12|all)\s*(?:-| )?months?|all\s+transactions|complete\s+bank\s+statement|entire\s+statement|6-?months?\s+m-?pesa\s+statement|unredacted.*statement|full\s+unredacted)\b/i,
     category: 'over_asking',
-    warning: 'OVER-ASKING DETECTED: Demanding itemized 6-month transaction histories exposes private medical payments, family remittances, and loans. Qualification requires only net inflow proof.',
-    statutoryReference: 'Principle of Data Minimisation: Processing must be strictly limited to what is necessary.',
+    warning: 'OVER-ASKING DETECTED: Demanding itemized 6-month transaction histories or unredacted statements exposes private financial transactions. Qualification requires only net inflow and tenure proof.',
+    statutoryReference: 'Kenya Data Protection Act 2019 (Section 25) & GDPR Art. 5(1)(c): Data Minimisation Principle',
   },
 ];
 
@@ -61,22 +61,28 @@ export function runHeuristicAudit(requestText: string): AuditReport {
   const recommendedMinimalFields: ExtractionJob[] = [];
   const lower = requestText.toLowerCase();
 
-  // Kenyan M-Pesa / Mobile Money statement flow
-  if (lower.includes('m-pesa') || lower.includes('mpesa') || lower.includes('kes') || lower.includes('ksh') || lower.includes('inflow')) {
+  // Kenyan M-Pesa / Mobile Money statement flow (only if explicit mobile money demand without standard salary)
+  if ((lower.includes('m-pesa') || lower.includes('mpesa') || lower.includes('mobile money') || lower.includes('inflow')) && !lower.includes('salary')) {
+    const hasThreshold = lower.includes('at least') || lower.includes('minimum') || lower.includes('75,000') || lower.includes('75000');
+    const threshMatch = lower.match(/(?:at\s+least|minimum|>=?)\s*(?:kes|ksh)?\s*([\d,]+)/i);
+    const thresholdVal = threshMatch ? parseInt(threshMatch[1].replace(/,/g, ''), 10) : 75000;
+
     recommendedMinimalFields.push({
       fieldKey: 'primary_inflow',
       fieldLabel: 'Average Monthly Inflow',
       description: 'Recurring monthly mobile money or payroll credits received.',
       expectedDataType: 'string',
       sensitiveDecoy: false,
-      predicate: {
-        kind: 'amount_at_least',
-        fieldKey: 'primary_inflow',
-        fieldLabel: 'Average Monthly Inflow',
-        threshold: 75000,
-        currency: 'KES',
-        humanRequirement: 'Average monthly inflow >= KES 75,000',
-      },
+      predicate: hasThreshold
+        ? {
+            kind: 'amount_at_least',
+            fieldKey: 'primary_inflow',
+            fieldLabel: 'Average Monthly Inflow',
+            threshold: thresholdVal,
+            currency: 'KES',
+            humanRequirement: `Average monthly inflow >= KES ${thresholdVal.toLocaleString()}`,
+          }
+        : undefined,
     });
 
     recommendedMinimalFields.push({
@@ -87,12 +93,20 @@ export function runHeuristicAudit(requestText: string): AuditReport {
       sensitiveDecoy: false,
     });
   } else {
-    // Standard international employment flow
+    // Standard employment / tenancy flow
     if (lower.includes('salary') || lower.includes('income') || lower.includes('earnings') || lower.includes('pay') || lower.includes('mshahara')) {
-      const hasThreshold = lower.includes('at least') || lower.includes('5,000') || lower.includes('5000') || lower.includes('minimum');
+      const hasThreshold = lower.includes('at least') || lower.includes('minimum') || lower.includes('80,000') || lower.includes('80000') || lower.includes('5,000') || lower.includes('5000');
+      const threshMatch = lower.match(/(?:at\s+least|minimum|kima\s+cha\s+chini|>=?)\s*(?:kes|ksh|usd|\$)?\s*([\d,]+)/i);
+      const isKes = lower.includes('kes') || lower.includes('ksh');
+      let thresholdVal = isKes ? 80000 : 5000;
+      if (threshMatch) {
+        thresholdVal = parseInt(threshMatch[1].replace(/,/g, ''), 10);
+      }
+      const cur = isKes ? 'KES' : 'USD';
+
       recommendedMinimalFields.push({
         fieldKey: 'net_monthly_pay',
-        fieldLabel: 'Net Monthly Income',
+        fieldLabel: 'Net Monthly Salary',
         description: 'The take-home net earnings disbursed to the employee for the most recent period.',
         expectedDataType: 'string',
         sensitiveDecoy: false,
@@ -100,10 +114,10 @@ export function runHeuristicAudit(requestText: string): AuditReport {
           ? {
               kind: 'amount_at_least',
               fieldKey: 'net_monthly_pay',
-              fieldLabel: 'Net Monthly Income',
-              threshold: 5000,
-              currency: 'USD',
-              humanRequirement: 'Net monthly income >= $5,000',
+              fieldLabel: 'Net Monthly Salary',
+              threshold: thresholdVal,
+              currency: cur,
+              humanRequirement: `Net monthly salary >= ${cur} ${thresholdVal.toLocaleString()}`,
             }
           : undefined,
       });
@@ -119,22 +133,22 @@ export function runHeuristicAudit(requestText: string): AuditReport {
       });
     }
 
-    if (lower.includes('start date') || lower.includes('tenure') || lower.includes('period') || lower.includes('kuanza')) {
+    if (lower.includes('start date') || lower.includes('tenure') || lower.includes('period') || lower.includes('kuanza') || lower.includes('employed') || lower.includes('months')) {
+      const monthMatch = lower.match(/(?:at\s+least|minimum|for)?\s*(\d+)\s*months?/i);
+      const months = monthMatch ? parseInt(monthMatch[1], 10) : 6;
       recommendedMinimalFields.push({
         fieldKey: 'employment_start_date',
-        fieldLabel: 'Employment Start Date / Tenure',
+        fieldLabel: 'Employment Tenure',
         description: 'The documented start date or official tenure duration.',
         expectedDataType: 'string',
         sensitiveDecoy: false,
-        predicate: lower.includes('6 months')
-          ? {
-              kind: 'tenure_at_least_months',
-              fieldKey: 'employment_start_date',
-              fieldLabel: 'Employment Tenure',
-              months: 6,
-              humanRequirement: 'Employment tenure >= 6 months',
-            }
-          : undefined,
+        predicate: {
+          kind: 'tenure_at_least_months',
+          fieldKey: 'employment_start_date',
+          fieldLabel: 'Employment Tenure',
+          months,
+          humanRequirement: `Employment tenure >= ${months} months`,
+        },
       });
     }
   }
@@ -158,11 +172,23 @@ export function runHeuristicAudit(requestText: string): AuditReport {
     );
   }
 
+  const formatThresholdOffer = () => {
+    const parts: string[] = [];
+    for (const job of recommendedMinimalFields) {
+      if (job.predicate?.humanRequirement) {
+        parts.push(job.predicate.humanRequirement);
+      } else {
+        parts.push(job.fieldLabel);
+      }
+    }
+    return parts.length > 0 ? parts.join(' and ') : 'the minimal requested qualification facts';
+  };
+
   const counterProposal = isSuspicious
-    ? 'SECURITY NOTICE: I cannot provide banking credentials, PIN codes, or unredacted account access. Under statutory data minimisation standards, I have provided verified cryptographic proof of my recurring income and employer tenure through Airlock selective disclosure.'
+    ? 'CRITICAL SECURITY REJECTION: Requests demanding private security credentials (PIN, OTP, banking passcodes) are rejected under the Cybercrime and Computer Misuse Act and Central Bank directives. If lawful income verification is required, I can only provide an attested proof of income thresholds via Airlock selective disclosure.'
     : overAskingFlags.length > 0
-    ? 'To prevent over-exposure of private transaction histories and comply with the Data Protection Act (Data Minimisation Principle), I have prepared a minimal verification sheet confirming my verified income threshold and account attestation via Airlock selective disclosure.'
-    : 'Please find attached the certified answers to your requested verification points, extracted with verbatim page citations via Airlock selective disclosure.';
+    ? `Under Section 25 of the Kenya Data Protection Act 2019 (Data Minimisation Principle), I am not required to disclose unredacted transaction ledgers or sensitive identity records. I offer an Airlock selective disclosure confirming that my documents satisfy your qualification thresholds (${formatThresholdOffer()}), while keeping my full account numbers, KRA PIN, and private expenditures sealed on my device.`
+    : `In response to your verification requirement, I have prepared an Airlock selective disclosure providing certified proof of ${formatThresholdOffer()}. In strict compliance with statutory data minimisation principles under Section 25 of the Kenya Data Protection Act 2019, unrequested personal identifiers remain sealed on my device.`;
 
   return {
     isSuspicious,

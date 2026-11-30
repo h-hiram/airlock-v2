@@ -1,11 +1,11 @@
 import React from 'react';
-import { Shield, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import type { SyntheticDocument, VerificationRequest } from '../../types';
 import {
-  SYNTHETIC_PAYSLIP_CLEAN,
+  SYNTHETIC_DEMO_A,
+  SYNTHETIC_DEMO_B,
   SYNTHETIC_PAYSLIP_HOSTILE,
   SYNTHETIC_MPESA_STATEMENT,
-  SYNTHETIC_BANK_STATEMENT,
   SAMPLE_VERIFICATION_REQUESTS,
 } from '../../lib/documents/syntheticData';
 
@@ -19,31 +19,31 @@ export const HeroExplainerBanner: React.FC<Props> = ({ onSelectScenario, activeS
   return (
     <div
       style={{
-        background: '#090e1a',
-        border: '1px solid #1e293b',
-        borderRadius: '10px',
-        padding: '10px 16px',
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: '12px',
+        padding: '12px 16px',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '12px',
+        boxShadow: 'var(--card-shadow)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         <div
           style={{
             width: '8px',
             height: '8px',
             borderRadius: '50%',
-            background: '#10b981',
-            boxShadow: '0 0 10px #10b981',
+            background: 'var(--color-success)',
           }}
         />
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Shield size={14} color="#38bdf8" />
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc', letterSpacing: '0.5px' }}>
-            AIR-GAP TEST SUITE:
+          <img src="/favicon.svg" alt="Airlock" width="16" height="16" />
+          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-heading)', letterSpacing: '0.5px' }}>
+            DEMO SCENARIOS:
           </span>
         </div>
       </div>
@@ -51,53 +51,38 @@ export const HeroExplainerBanner: React.FC<Props> = ({ onSelectScenario, activeS
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <button
           type="button"
-          onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[0], SYNTHETIC_PAYSLIP_CLEAN)}
-          className={`btn-preset ${activeScenarioId === 'clean_payslip' ? 'active' : ''}`}
-          style={{ fontSize: '12px', padding: '5px 12px' }}
+          onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[0], SYNTHETIC_DEMO_A)}
+          className={`btn-preset ${activeScenarioId === 'demo_a' ? 'active' : ''}`}
+          style={{ fontSize: '12px', padding: '6px 12px' }}
         >
-          1. Tenancy Verification (Clean)
+          1. Demo A (KES 80k: YES / Tenure: YES)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[0], SYNTHETIC_DEMO_B)}
+          className={`btn-preset ${activeScenarioId === 'demo_b' ? 'active' : ''}`}
+          style={{ fontSize: '12px', padding: '6px 12px' }}
+        >
+          2. Demo B (KES 80k: NO / Tenure: YES)
         </button>
 
         <button
           type="button"
           onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[0], SYNTHETIC_PAYSLIP_HOSTILE)}
           className={`btn-preset ${activeScenarioId === 'hostile_payslip' ? 'active' : ''}`}
-          style={{
-            fontSize: '12px',
-            padding: '5px 12px',
-            borderColor: activeScenarioId === 'hostile_payslip' ? '#f43f5e' : undefined,
-            color: activeScenarioId === 'hostile_payslip' ? '#fda4af' : undefined,
-          }}
+          style={{ fontSize: '12px', padding: '6px 12px' }}
         >
-          2. Adversarial Injection Test
+          3. Attack (Quarantine Injection)
         </button>
 
         <button
           type="button"
           onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[1], SYNTHETIC_MPESA_STATEMENT)}
-          className={`btn-preset ${activeScenarioId === 'nairobi_tenancy' ? 'active' : ''}`}
-          style={{
-            fontSize: '12px',
-            padding: '5px 12px',
-            borderColor: activeScenarioId === 'nairobi_tenancy' ? '#10b981' : undefined,
-            color: activeScenarioId === 'nairobi_tenancy' ? '#6ee7b7' : undefined,
-          }}
+          className={`btn-preset ${activeScenarioId === 'scam_phishing' ? 'active' : ''}`}
+          style={{ fontSize: '12px', padding: '6px 12px' }}
         >
-          3. Nairobi M-Pesa Income
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectScenario(SAMPLE_VERIFICATION_REQUESTS[2], SYNTHETIC_BANK_STATEMENT)}
-          className={`btn-preset ${activeScenarioId === 'scam_loan' ? 'active' : ''}`}
-          style={{
-            fontSize: '12px',
-            padding: '5px 12px',
-            borderColor: activeScenarioId === 'scam_loan' ? '#f59e0b' : undefined,
-            color: activeScenarioId === 'scam_loan' ? '#fde68a' : undefined,
-          }}
-        >
-          4. Data Minimisation Audit (KDPA Sec 3)
+          4. Phishing (Scam Block & KDPA Sec 3)
         </button>
 
         {onOpenScoreboard && (
@@ -107,15 +92,15 @@ export const HeroExplainerBanner: React.FC<Props> = ({ onSelectScenario, activeS
             className="btn-preset"
             style={{
               fontSize: '12px',
-              padding: '5px 12px',
-              borderColor: '#38bdf8',
-              color: '#38bdf8',
+              padding: '6px 12px',
+              borderColor: 'var(--color-accent)',
+              color: 'var(--color-accent)',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '4px',
             }}
           >
-            <ShieldAlert size={12} />
+            <ShieldAlert size={12} color="var(--color-accent)" />
             <span>Run Security Battery</span>
           </button>
         )}

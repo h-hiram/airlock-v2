@@ -1,4 +1,5 @@
 import type { NetworkTelemetryEntry, DisclosureReceipt, CanaryTestResult } from '../../types';
+import { alog } from '../logger/airlockLog';
 
 type Listener = () => void;
 
@@ -50,6 +51,7 @@ class TelemetryStore {
   public setActiveCanaries(tokens: string[]): void {
     this.activeCanaries = new Set(tokens.filter(Boolean));
     this.leakedCanaries.clear();
+    alog.canary({ planted: this.activeCanaries.size, leaked: 0 });
     this.notify();
   }
 

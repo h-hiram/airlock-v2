@@ -28,7 +28,7 @@ export const NetworkTapLog: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Activity size={16} color="var(--color-accent)" />
-          <h4 style={{ fontSize: '14px', fontWeight: 600, color: '#fff' }}>
+          <h4 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-heading)' }}>
             Live Network Tap (window.fetch Interceptor)
           </h4>
         </div>
@@ -53,7 +53,7 @@ export const NetworkTapLog: React.FC = () => {
 
       <div style={{ display: 'flex', gap: '16px', fontSize: '12px', fontFamily: 'var(--font-mono)', flexWrap: 'wrap' }}>
         <span style={{ color: 'var(--text-muted)' }}>
-          Document Held in Browser: <strong style={{ color: '#fff' }}>{docBytesHeld.toLocaleString()} bytes</strong>
+          Document Held in Browser: <strong style={{ color: 'var(--text-heading)' }}>{docBytesHeld.toLocaleString()} bytes</strong>
         </span>
         <span style={{ color: 'var(--text-muted)' }}>
           Approved Snippets Disclosed: <strong style={{ color: 'var(--color-success)' }}>{disclosedBytes} bytes ({docDisclosureRatio}%)</strong>
@@ -68,7 +68,7 @@ export const NetworkTapLog: React.FC = () => {
           No outbound network requests recorded yet. All document parsing and local extraction remain isolated inside browser memory.
         </div>
       ) : (
-        <div style={{ overflowX: 'auto', maxHeight: '180px' }}>
+        <div style={{ overflowX: 'auto', width: '100%', transition: 'all 0.2s ease' }}>
           <table className="tap-table">
             <thead>
               <tr>
@@ -83,30 +83,31 @@ export const NetworkTapLog: React.FC = () => {
             <tbody>
               {entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td>{new Date(entry.timestamp).toLocaleTimeString()}</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{new Date(entry.timestamp).toLocaleTimeString()}</td>
                   <td>
-                    <span style={{ color: 'var(--color-accent)' }}>{entry.method}</span>
+                    <span style={{ color: 'var(--color-accent)', fontWeight: 600 }}>{entry.method}</span>
                   </td>
-                  <td style={{ maxWidth: '320px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={entry.url}>
+                  <td style={{ wordBreak: 'break-all', maxWidth: '480px' }} title={entry.url}>
                     {entry.url}
                   </td>
                   <td>
                     <span
                       style={{
-                        padding: '2px 6px',
+                        padding: '2px 8px',
                         borderRadius: '4px',
-                        background: entry.tier === 'cloud_ai' ? 'rgba(59, 130, 246, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                        color: entry.tier === 'cloud_ai' ? '#93c5fd' : '#6ee7b7',
+                        background: entry.tier === 'cloud_ai' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(16, 185, 129, 0.15)',
+                        color: entry.tier === 'cloud_ai' ? 'var(--color-accent)' : 'var(--color-success)',
                         fontSize: '11px',
+                        fontWeight: 600,
                       }}
                     >
                       {entry.tier}
                     </span>
                   </td>
-                  <td style={{ color: entry.requestBytes > 0 ? 'var(--color-warning)' : 'var(--text-dim)' }}>
+                  <td style={{ color: entry.requestBytes > 0 ? 'var(--color-warning)' : 'var(--text-dim)', fontWeight: 600, whiteSpace: 'nowrap' }}>
                     {entry.requestBytes.toLocaleString()} B
                   </td>
-                  <td>{entry.responseBytes.toLocaleString()} B</td>
+                  <td style={{ whiteSpace: 'nowrap' }}>{entry.responseBytes.toLocaleString()} B</td>
                 </tr>
               ))}
             </tbody>
