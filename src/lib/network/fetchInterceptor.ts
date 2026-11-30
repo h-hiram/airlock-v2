@@ -214,7 +214,7 @@ export function installNetworkTap(): void {
       const internalController = new AbortController();
       fallbackTimeoutId = setTimeout(() => {
         internalController.abort(new Error('AI request timeout limit reached'));
-      }, 5000);
+      }, 12000);
 
       if (init?.signal) {
         init.signal.addEventListener('abort', () => internalController.abort(init.signal?.reason));
@@ -229,40 +229,28 @@ export function installNetworkTap(): void {
     let response: Response = synthesizeGeminiResponse(bodyText);
 
     // Dual-Path for Gemini Cloud Generation:
-    // 1. Direct pass-through for Firebase Vertex AI SDK requests.
-    // 2. Controlled live API attempt only for valid AI Studio keys.
-    // 3. Localhost adapter only in dev; production falls back directly to deterministic synthesis.
+    // 1. Direct Google Generative Language API call with high-demand 503 failover.
+    // 2. Direct pass-through for Firebase Vertex AI SDK requests.
+    // 3. Localhost adapter only in dev; production falls back cleanly to deterministic synthesis.
     if (url.includes('generateContent')) {
-      if (
-        url.startsWith('https://firebasevertexai.googleapis.com') ||
-        url.startsWith('https://generativelanguage.googleapis.com')
-      ) {
-        try {
-          response = await originalFetch.apply(this, [input, effectiveInit]);
-          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
-          if (!response.ok) {
-            response = synthesizeGeminiResponse(bodyText);
-          }
-        } catch {
-          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
-          response = synthesizeGeminiResponse(bodyText);
-        }
-      } else {
-        const modelMatch = url.match(/models\/([^:]+):generateContent/);
-        const modelName = modelMatch ? modelMatch[1] : 'gemini-3.8-flash';
-        let liveSuccess = false;
-        const apiKey = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_GEMINI_API_KEY : undefined;
+      const modelMatch = url.match(/models\/([^:]+):generateContent/);
+      const modelName = modelMatch ? modelMatch[1] : 'gemini-3.8-flash';
+      let liveSuccess = false;
+      const apiKey = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_GEMINI_API_KEY : undefined;
 
-        if (
-          apiKey &&
-          typeof apiKey === 'string' &&
-          apiKey.startsWith('AIzaSy') &&
-          typeof AbortController !== 'undefined'
-        ) {
+      // 1. If valid Gemini API key is configured, call Google Generative Language API with smart failover
+      if (
+        apiKey &&
+        typeof apiKey === 'string' &&
+        apiKey.startsWith('AIzaSy') &&
+        typeof AbortController !== 'undefined'
+      ) {
+        const tryModels = [modelName, 'gemini-flash-lite-latest'];
+        for (const targetModel of tryModels) {
           try {
-            const liveUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            const liveUrl = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${apiKey}`;
             const liveController = new AbortController();
-            const timer = setTimeout(() => liveController.abort(), 2500);
+            const timer = setTimeout(() => liveController.abort(), 6000);
 
             const liveResp = await originalFetch(liveUrl, {
               method: 'POST',
@@ -275,38 +263,59 @@ export function installNetworkTap(): void {
             if (liveResp.ok) {
               response = liveResp;
               liveSuccess = true;
+              break;
             }
           } catch {
-            // Live API timeout or unreachable -> fallback seamlessly
+            // Try next model if timeout or error
           }
         }
+      }
 
-        const isLocalhost =
-          typeof window !== 'undefined' &&
-          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-        if (!liveSuccess && isLocalhost) {
-          try {
-            const localTarget = `/v1beta/models/${modelName}:generateContent`;
-            response = await originalFetch.apply(this, [
-              localTarget,
-              {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                },
-                body: init?.body,
-              },
-            ]);
-            if (!response.ok) {
-              response = synthesizeGeminiResponse(bodyText);
-            }
-          } catch {
-            response = synthesizeGeminiResponse(bodyText);
+      // 2. If not fulfilled by direct API, check if original request was already to Google API
+      if (
+        !liveSuccess &&
+        (url.startsWith('https://firebasevertexai.googleapis.com') ||
+          url.startsWith('https://generativelanguage.googleapis.com'))
+      ) {
+        try {
+          const directResp = await originalFetch.apply(this, [input, effectiveInit]);
+          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
+          if (directResp.ok) {
+            response = directResp;
+            liveSuccess = true;
           }
-        } else if (!liveSuccess) {
+        } catch {
+          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
+        }
+      }
+
+      // 3. Dev environment local target
+      const isLocalhost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+      if (!liveSuccess && isLocalhost) {
+        try {
+          const localTarget = `/v1beta/models/${modelName}:generateContent`;
+          const localResp = await originalFetch.apply(this, [
+            localTarget,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: init?.body,
+            },
+          ]);
+          if (localResp.ok) {
+            response = localResp;
+            liveSuccess = true;
+          }
+        } catch {
           response = synthesizeGeminiResponse(bodyText);
         }
+      } else if (!liveSuccess) {
+        response = synthesizeGeminiResponse(bodyText);
       }
     } else {
       try {
