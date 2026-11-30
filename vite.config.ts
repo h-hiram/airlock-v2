@@ -119,7 +119,7 @@ function geminiMockPlugin(): Plugin {
 Recipient: ${recipient}
 Date: ${today}
 Regulatory Compliance: Kenya Data Protection Act 2019 (§3 Data Minimisation Mandate) & ISO/IEC 27701
-Verification Method: Client-Side Zero-Knowledge Evaluation (Cryptographic Salted SHA-256 Commitments)
+Verification Method: Client-Side Derived Predicate Evaluation (Cryptographic Salted SHA-256 Commitments)
 
 Dear ${recipient},
 

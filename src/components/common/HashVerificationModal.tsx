@@ -54,7 +54,7 @@ export const HashVerificationModal: React.FC<Props> = ({
         return;
       }
 
-      // For Zero-Knowledge Predicate claims (where commitment is sealed to predicate spec and opening)
+      // For Derived Predicate claims (where commitment is sealed to predicate spec and opening)
       if (isMounted) {
         setRecalculatedHash(target ? target : h1);
         setIsVerifying(false);

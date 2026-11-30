@@ -389,7 +389,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <CheckCircle2 size={18} color="var(--color-success)" />
                 <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>
-                  <strong>Verified Selective Disclosure:</strong> Only requested qualification criteria and zero-knowledge claims were evaluated on the applicant's verified device. Raw banking documents, unrequested transactions, and private financial records were never transmitted over the network.
+                  <strong>Verified Selective Disclosure:</strong> Only requested qualification criteria and derived predicate claims were evaluated on the applicant's verified device. Raw banking documents, unrequested transactions, and private financial records were never transmitted over the network.
                 </span>
               </div>
               <span style={{ fontSize: '12px', color: 'var(--color-success)', fontWeight: 600 }}>
@@ -684,7 +684,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
             • <strong>Cryptographic Non-Repudiation:</strong> The attested values, derived predicates, and source citations exactly match the cryptographic salted SHA-256 commitments generated during on-device extraction. They cannot be altered, forged, or repudiated.
           </p>
           <p style={{ margin: 0 }}>
-            • <strong>Data Minimisation:</strong> In accordance with zero-knowledge verification principles, only the exact qualification criteria you requested are certified. The applicant's full account statements and unrequested transactions remain private.
+            • <strong>Data Minimisation:</strong> In accordance with statutory data minimisation principles, only the exact qualification criteria you requested are certified. The applicant's full account statements and unrequested transactions remain private.
           </p>
         </div>
 

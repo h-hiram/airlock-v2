@@ -76,7 +76,7 @@ export const RevocableShareCard: React.FC<Props> = ({
       const effectiveCoverLetter =
         coverLetter ||
         (derivedClaims && derivedClaims.length > 0
-          ? `AIRLOCK CERTIFIED SELECTIVE DISCLOSURE\nIssued to: ${requesterName}\n\nAttested Zero-Knowledge Claims:\n` +
+          ? `AIRLOCK CERTIFIED SELECTIVE DISCLOSURE\nIssued to: ${requesterName}\n\nAttested Derived Predicate Claims:\n` +
             derivedClaims.map((c) => `• ${c.statement}: ${c.result ? 'YES / VERIFIED' : 'NO / NOT MET'}`).join('\n') +
             `\n\nAttestation: Salted SHA-256 cryptographic commitments evaluated on-device.`
           : `AIRLOCK CERTIFIED SELECTIVE DISCLOSURE\nIssued to: ${requesterName}`);
@@ -198,7 +198,7 @@ export const RevocableShareCard: React.FC<Props> = ({
               ) : (
                 <>
                   No active disclosure generated in this step yet. You can publish a certificate after approving snippets
-                  or zero-knowledge claims in Step 3, or seed a pre-configured demo certificate below to test the verifier portal and revocation.
+                  or derived predicate claims in Step 3, or seed a pre-configured demo certificate below to test the verifier portal and revocation.
                 </>
               )}
             </p>
