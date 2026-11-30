@@ -33,7 +33,7 @@ interface Props {
   derivedClaims?: DerivedClaim[];
   sha256Receipt?: string;
   salt?: string;
-  onOpenPortal: (disclosureId: string) => void;
+  onOpenPortal: (disclosureId: string, hashPayload?: string) => void;
 }
 
 export const RevocableShareCard: React.FC<Props> = ({
@@ -318,7 +318,7 @@ export const RevocableShareCard: React.FC<Props> = ({
 
                   <button
                     type="button"
-                    onClick={() => onOpenPortal(activeDisclosure.id)}
+                    onClick={() => onOpenPortal(activeDisclosure.id, encodeDisclosureToHash(activeDisclosure))}
                     className="btn-primary"
                     style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', padding: '8px 14px' }}
                   >

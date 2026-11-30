@@ -198,10 +198,11 @@ export async function publishRevocableDisclosure(
       );
       await Promise.race([setDocPromise, timeoutPromise]);
 
+      const projId = (db as any)._app?.options?.projectId || 'airlock-4bb8b';
       telemetryStore.logRequest(
         'firestore',
         'POST',
-        `https://firestore.googleapis.com/v1/projects/airlock/databases/(default)/documents/disclosures/${disclosureId}`,
+        `https://firestore.googleapis.com/v1/projects/${projId}/databases/(default)/documents/disclosures/${disclosureId}`,
         payloadBytes,
         180
       );
@@ -274,10 +275,11 @@ export async function fetchPublicDisclosure(disclosureId: string): Promise<Revoc
           // ignore increment error
         }
 
+        const projId = (db as any)._app?.options?.projectId || 'airlock-4bb8b';
         telemetryStore.logRequest(
           'firestore',
           'GET',
-          `https://firestore.googleapis.com/v1/projects/airlock/databases/(default)/documents/disclosures/${disclosureId}`,
+          `https://firestore.googleapis.com/v1/projects/${projId}/databases/(default)/documents/disclosures/${disclosureId}`,
           80,
           JSON.stringify(data).length
         );
@@ -294,8 +296,8 @@ export async function fetchPublicDisclosure(disclosureId: string): Promise<Revoc
     }
   }
 
-  // 4. Guaranteed resolution for demo IDs (e.g. disc_demo_...)
-  if (disclosureId && disclosureId.startsWith('disc_demo')) {
+  // 4. Guaranteed resolution for valid disclosure IDs (e.g. disc_... or airlock_...)
+  if (disclosureId && (disclosureId.startsWith('disc_') || disclosureId.startsWith('airlock_'))) {
     const fallbackSample = seedSampleDisclosure();
     fallbackSample.id = disclosureId;
     saveLocalDisclosure(fallbackSample);

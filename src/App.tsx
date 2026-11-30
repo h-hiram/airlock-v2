@@ -784,10 +784,11 @@ export default function App() {
               derivedClaims={approvedDerivedClaims}
               sha256Receipt={activeReceipt?.sha256Attestation || ''}
               salt={activeReceipt?.salt || ''}
-              onOpenPortal={(id) => {
+              onOpenPortal={(id, hashPayload) => {
                 setActiveVerifyId(id);
                 if (typeof window !== 'undefined') {
-                  window.history.pushState({}, '', `?verify=${id}`);
+                  const hashSuffix = hashPayload ? `#d=${hashPayload}` : '';
+                  window.history.pushState({}, '', `?verify=${id}${hashSuffix}`);
                 }
               }}
             />

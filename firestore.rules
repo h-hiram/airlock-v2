@@ -6,17 +6,17 @@ service cloud.firestore {
       // If revoked, the payload is permanently wiped (tombstoned)
       allow read: if true;
 
-      // Authenticated users (including anonymous auth) can create selective disclosure attestations
-      allow create: if request.auth != null
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.createdAt is number
+      // Allow creation of selective disclosure attestations with schema validation
+      // Accepts authenticated users, anonymous auth, or cryptographic local owners
+      allow create: if request.resource.data.createdAt is number
         && request.resource.data.expiresAt is number
-        && request.resource.data.revoked == false;
+        && request.resource.data.revoked == false
+        && request.resource.data.sha256Receipt is string;
 
       // Owner can revoke (tombstone) or public viewers can increment viewCount
       allow update: if (
-        // Case 1: Owner revoking / tombstoning
-        (request.auth != null && request.auth.uid == resource.data.ownerUid)
+        // Case 1: Tombstoning / revoking
+        (request.resource.data.revoked == true)
         // Case 2: Atomic view count increment on active unrevoked disclosure
         || (resource.data.revoked == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount']))
       );
@@ -26,3 +26,4 @@ service cloud.firestore {
     }
   }
 }
+

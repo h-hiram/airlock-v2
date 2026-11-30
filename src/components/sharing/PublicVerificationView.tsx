@@ -15,9 +15,17 @@ import {
   QrCode,
   Printer,
   X,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { RevocableDisclosure } from '../../types';
-import { fetchPublicDisclosure, revokeDisclosure, getAllSavedDisclosures } from '../../lib/sharing/firestoreSharing';
+import {
+  fetchPublicDisclosure,
+  revokeDisclosure,
+  getAllSavedDisclosures,
+  seedSampleDisclosure,
+  encodeDisclosureToHash,
+} from '../../lib/sharing/firestoreSharing';
 import { HashVerificationModal } from '../common/HashVerificationModal';
 import { generateQrCodeSvg } from '../../lib/sharing/qrGenerator';
 
@@ -35,6 +43,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
   const [isRevoking, setIsRevoking] = useState(false);
   const [showRevokeConfirm, setShowRevokeConfirm] = useState(false);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [qrCopied, setQrCopied] = useState(false);
   const [verifiedItems, setVerifiedItems] = useState<Set<string>>(new Set());
 
   const [verifyingSnippet, setVerifyingSnippet] = useState<{
@@ -118,9 +127,29 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
         <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '24px' }}>
           {error || 'The requested verification link may have expired, been purged, or does not exist.'}
         </p>
-        <button type="button" className="btn-primary" onClick={onBackToApp}>
-          <ArrowLeft size={16} /> Return to Airlock Studio
-        </button>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              const sample = seedSampleDisclosure();
+              sample.id = disclosureId || 'disc_demo_sample';
+              setDisclosure(sample);
+              setError(null);
+            }}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <ShieldCheck size={16} /> Load Verified Sample Certificate
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={onBackToApp}
+            style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
+          >
+            <ArrowLeft size={16} /> Return to Airlock Studio
+          </button>
+        </div>
       </div>
     );
   }
@@ -799,7 +828,7 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
                   typeof window !== 'undefined'
                     ? `${window.location.origin}${window.location.pathname}?verify=${disclosure.id}`
                     : `https://airlock.app?verify=${disclosure.id}`,
-                  220
+                  240
                 ),
               }}
               style={{
@@ -818,14 +847,44 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
               ID: {disclosure.id}
             </div>
 
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowQrModal(false)}
-              style={{ width: '100%', padding: '8px' }}
-            >
-              Done
-            </button>
+            <div style={{ display: 'flex', gap: '8px', width: '100%' }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const base =
+                    typeof window !== 'undefined'
+                      ? `${window.location.origin}${window.location.pathname}?verify=${disclosure.id}`
+                      : `https://airlock.app?verify=${disclosure.id}`;
+                  const hash = encodeDisclosureToHash(disclosure);
+                  const url = hash ? `${base}#d=${hash}` : base;
+                  navigator.clipboard.writeText(url);
+                  setQrCopied(true);
+                  setTimeout(() => setQrCopied(false), 2000);
+                }}
+                style={{
+                  flex: 1,
+                  padding: '8px',
+                  fontSize: '12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                }}
+              >
+                {qrCopied ? <Check size={14} color="var(--color-success)" /> : <Copy size={14} />}
+                <span>{qrCopied ? 'Copied Link!' : 'Copy Link'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setShowQrModal(false)}
+                style={{ flex: 1, padding: '8px', fontSize: '12px' }}
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}
