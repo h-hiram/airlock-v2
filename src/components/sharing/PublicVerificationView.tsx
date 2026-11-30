@@ -22,9 +22,9 @@ import type { RevocableDisclosure } from '../../types';
 import {
   fetchPublicDisclosure,
   revokeDisclosure,
-  getAllSavedDisclosures,
   seedSampleDisclosure,
   encodeDisclosureToHash,
+  isMyIssuedDisclosure,
 } from '../../lib/sharing/firestoreSharing';
 import { HashVerificationModal } from '../common/HashVerificationModal';
 import { generateQrCodeSvg } from '../../lib/sharing/qrGenerator';
@@ -65,10 +65,9 @@ export const PublicVerificationView: React.FC<Props> = ({ disclosureId, onBackTo
           setError(`No disclosure certificate found for ID: ${disclosureId}`);
         } else {
           setDisclosure(data);
-          // Check if current user is owner
-          const localList = getAllSavedDisclosures();
-          const matchesLocal = localList.some((d) => d.id === disclosureId);
-          setIsOwner(matchesLocal);
+          // Check if current device is the creator/issuer
+          const isDeviceOwner = isMyIssuedDisclosure(disclosureId);
+          setIsOwner(isDeviceOwner);
         }
       })
       .catch((err) => {

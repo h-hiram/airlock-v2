@@ -229,56 +229,82 @@ export function installNetworkTap(): void {
     let response: Response = synthesizeGeminiResponse(bodyText);
 
     // Dual-Path for Gemini Cloud Generation:
-    // 1. Attempts live Google Generative Language API if VITE_GEMINI_API_KEY is configured.
-    // 2. Automatically and seamlessly falls back to the local Vite adapter if Google Cloud
-    //    experiences 503 capacity spikes, 404 deprecated models, or ISP network drops.
+    // 1. Direct pass-through for Firebase Vertex AI SDK requests.
+    // 2. Controlled live API attempt only for valid AI Studio keys.
+    // 3. Localhost adapter only in dev; production falls back directly to deterministic synthesis.
     if (url.includes('generateContent')) {
-      const modelMatch = url.match(/models\/([^:]+):generateContent/);
-      const modelName = modelMatch ? modelMatch[1] : 'gemini-3.8-flash';
-      const localTarget = `/v1beta/models/${modelName}:generateContent`;
-
-      let liveSuccess = false;
-      const apiKey = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_GEMINI_API_KEY : undefined;
-
-      if (apiKey && typeof AbortController !== 'undefined') {
+      if (
+        url.startsWith('https://firebasevertexai.googleapis.com') ||
+        url.startsWith('https://generativelanguage.googleapis.com')
+      ) {
         try {
-          const liveUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-          const liveController = new AbortController();
-          const timer = setTimeout(() => liveController.abort(), 2500);
-
-          const liveResp = await originalFetch(liveUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: init?.body,
-            signal: liveController.signal,
-          });
-          clearTimeout(timer);
-
-          if (liveResp.ok) {
-            response = liveResp;
-            liveSuccess = true;
-          }
-        } catch {
-          // Live API timeout or unreachable -> fallback seamlessly to local service
-        }
-      }
-
-      if (!liveSuccess) {
-        try {
-          response = await originalFetch.apply(this, [
-            localTarget,
-            {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: init?.body,
-            },
-          ]);
+          response = await originalFetch.apply(this, [input, effectiveInit]);
+          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
           if (!response.ok) {
             response = synthesizeGeminiResponse(bodyText);
           }
         } catch {
+          if (fallbackTimeoutId) clearTimeout(fallbackTimeoutId);
+          response = synthesizeGeminiResponse(bodyText);
+        }
+      } else {
+        const modelMatch = url.match(/models\/([^:]+):generateContent/);
+        const modelName = modelMatch ? modelMatch[1] : 'gemini-3.8-flash';
+        let liveSuccess = false;
+        const apiKey = typeof import.meta !== 'undefined' ? (import.meta as any).env?.VITE_GEMINI_API_KEY : undefined;
+
+        if (
+          apiKey &&
+          typeof apiKey === 'string' &&
+          apiKey.startsWith('AIzaSy') &&
+          typeof AbortController !== 'undefined'
+        ) {
+          try {
+            const liveUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+            const liveController = new AbortController();
+            const timer = setTimeout(() => liveController.abort(), 2500);
+
+            const liveResp = await originalFetch(liveUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: init?.body,
+              signal: liveController.signal,
+            });
+            clearTimeout(timer);
+
+            if (liveResp.ok) {
+              response = liveResp;
+              liveSuccess = true;
+            }
+          } catch {
+            // Live API timeout or unreachable -> fallback seamlessly
+          }
+        }
+
+        const isLocalhost =
+          typeof window !== 'undefined' &&
+          (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+        if (!liveSuccess && isLocalhost) {
+          try {
+            const localTarget = `/v1beta/models/${modelName}:generateContent`;
+            response = await originalFetch.apply(this, [
+              localTarget,
+              {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+                body: init?.body,
+              },
+            ]);
+            if (!response.ok) {
+              response = synthesizeGeminiResponse(bodyText);
+            }
+          } catch {
+            response = synthesizeGeminiResponse(bodyText);
+          }
+        } else if (!liveSuccess) {
           response = synthesizeGeminiResponse(bodyText);
         }
       }

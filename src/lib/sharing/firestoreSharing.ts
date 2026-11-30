@@ -24,7 +24,31 @@ let cachedAuth: Auth | null = null;
 let currentUser: User | null = null;
 
 const LOCAL_STORAGE_DISCLOSURES_KEY = 'airlock_saved_disclosures';
+const ISSUED_DISCLOSURES_KEY = 'airlock_my_issued_ids';
 const memoryDisclosures: Record<string, RevocableDisclosure> = {};
+
+export function markAsMyIssuedDisclosure(id: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(ISSUED_DISCLOSURES_KEY);
+    const list: string[] = raw ? JSON.parse(raw) : [];
+    if (!list.includes(id)) {
+      list.push(id);
+      localStorage.setItem(ISSUED_DISCLOSURES_KEY, JSON.stringify(list));
+    }
+  } catch {}
+}
+
+export function isMyIssuedDisclosure(id: string): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = localStorage.getItem(ISSUED_DISCLOSURES_KEY);
+    const list: string[] = raw ? JSON.parse(raw) : [];
+    return list.includes(id);
+  } catch {
+    return false;
+  }
+}
 
 export function encodeDisclosureToHash(disc: RevocableDisclosure): string {
   try {
@@ -184,6 +208,7 @@ export async function publishRevocableDisclosure(
 
   // Always save to device local cache for instant zero-latency retrieval
   saveLocalDisclosure(disclosure);
+  markAsMyIssuedDisclosure(disclosure.id);
 
   // If Firestore is available, sync to Cloud Firestore
   if (db) {
@@ -435,6 +460,7 @@ All unrequested personal data (National ID, Tax PIN, Bank Account Number, Deduct
   };
 
   saveLocalDisclosure(sample);
+  markAsMyIssuedDisclosure(sample.id);
   return sample;
 }
 
