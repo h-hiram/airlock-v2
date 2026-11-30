@@ -2,6 +2,10 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "VITE_GEMINI_MODEL,VITE_FIREBASE_PROJECT_ID"
+  SECRETS_SCAN_OMIT_PATHS = ".env.example,.firebaserc"
+
 # SPA redirect rule: all non-file routes redirect to /index.html with status 200
 [[redirects]]
   from = "/*"
